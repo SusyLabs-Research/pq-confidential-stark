@@ -1,8 +1,10 @@
 // Soundness against PUBLIC-INPUT substitution: a valid Plonky3 transfer proof is bound to the exact
 // statement it was generated for. Re-using it under ANY altered public input (a different input or
 // output commitment, a different fee, swapped roles) must be rejected. This complements fuzz_verify
-// (which mutates the proof bytes) by instead holding the proof fixed and perturbing the statement —
+// (which mutates the proof bytes) by instead holding the proof fixed and perturbing the statement:
 // the channel an attacker actually controls when relaying someone else's proof. (Reviewer M-2.)
+mod common_ids;
+use common_ids::*;
 use qbc_pq_confidential_p3::transfer;
 
 fn xs(seed: &mut u64) -> u64 {
@@ -14,13 +16,13 @@ fn xs(seed: &mut u64) -> u64 {
 
 #[test]
 fn valid_proof_rejected_under_any_altered_public_input() {
-    let ins = [(10u64, 111u64), (7u64, 222u64)];
-    let outs = [(12u64, 333u64), (4u64, 444u64)]; // 17 = 16 + fee 1
+    let ins = [(10u64, bl(111)), (7u64, bl(222))];
+    let outs = [(12u64, bl(333)), (4u64, bl(444))]; // 17 = 16 + fee 1
     let fee = 1u64;
-    let (in_c, out_c, proof) = transfer::prove_transfer(&ins, &outs, fee).expect("valid");
+    let (in_c, out_c, proof) = transfer::prove_transfer(&ins, &outs, fee, &CHAIN).expect("valid");
 
     // baseline: the honest statement verifies.
-    assert!(transfer::verify_transfer(&in_c, &out_c, fee, &proof), "honest statement must verify");
+    assert!(transfer::verify_transfer(&in_c, &out_c, fee, &CHAIN, &proof), "honest statement must verify");
 
     let mut rejected = 0u64;
     let mut total = 0u64;
@@ -38,7 +40,7 @@ fn valid_proof_rejected_under_any_altered_public_input() {
                 _ => oc[1][byte] ^= 0xff,
             }
             total += 1;
-            if !transfer::verify_transfer(&ic, &oc, fee, &proof) { rejected += 1; }
+            if !transfer::verify_transfer(&ic, &oc, fee, &CHAIN, &proof) { rejected += 1; }
         }
     }
 
@@ -47,7 +49,7 @@ fn valid_proof_rejected_under_any_altered_public_input() {
         let f = xs(&mut seed);
         if f == fee { continue; }
         total += 1;
-        if !transfer::verify_transfer(&in_c, &out_c, f, &proof) { rejected += 1; }
+        if !transfer::verify_transfer(&in_c, &out_c, f, &CHAIN, &proof) { rejected += 1; }
     }
 
     // 3. role swaps (inputs<->outputs, intra-side swaps) -> must reject (proof is position-bound).
@@ -58,7 +60,7 @@ fn valid_proof_rejected_under_any_altered_public_input() {
     ];
     for (ic, oc) in swaps {
         total += 1;
-        if !transfer::verify_transfer(&ic, &oc, fee, &proof) { rejected += 1; }
+        if !transfer::verify_transfer(&ic, &oc, fee, &CHAIN, &proof) { rejected += 1; }
     }
 
     // 4. random whole-commitment replacements -> must reject.
@@ -76,22 +78,22 @@ fn valid_proof_rejected_under_any_altered_public_input() {
             _ => oc[1] = rnd,
         }
         total += 1;
-        if !transfer::verify_transfer(&ic, &oc, fee, &proof) { rejected += 1; }
+        if !transfer::verify_transfer(&ic, &oc, fee, &CHAIN, &proof) { rejected += 1; }
     }
 
     println!("adversarial public inputs: {rejected}/{total} altered statements rejected");
-    assert_eq!(rejected, total, "a valid proof verified under an ALTERED public input — soundness break");
+    assert_eq!(rejected, total, "a valid proof verified under an ALTERED public input, soundness break");
     // and the honest statement still verifies after all the perturbations.
-    assert!(transfer::verify_transfer(&in_c, &out_c, fee, &proof));
+    assert!(transfer::verify_transfer(&in_c, &out_c, fee, &CHAIN, &proof));
 }
 
 #[test]
 fn proof_for_one_statement_does_not_verify_for_another() {
     // Two genuinely different transfers; neither proof may verify against the other's statement.
-    let (a_in, a_out, a_p) = transfer::prove_transfer(&[(10, 1), (7, 2)], &[(12, 3), (4, 4)], 1).unwrap();
-    let (b_in, b_out, b_p) = transfer::prove_transfer(&[(9, 5), (9, 6)], &[(8, 7), (10, 8)], 0).unwrap();
-    assert!(transfer::verify_transfer(&a_in, &a_out, 1, &a_p));
-    assert!(transfer::verify_transfer(&b_in, &b_out, 0, &b_p));
-    assert!(!transfer::verify_transfer(&b_in, &b_out, 0, &a_p), "A's proof must not prove B");
-    assert!(!transfer::verify_transfer(&a_in, &a_out, 1, &b_p), "B's proof must not prove A");
+    let (a_in, a_out, a_p) = transfer::prove_transfer(&[(10, bl(1)), (7, bl(2))], &[(12, bl(3)), (4, bl(4))], 1, &CHAIN).unwrap();
+    let (b_in, b_out, b_p) = transfer::prove_transfer(&[(9, bl(5)), (9, bl(6))], &[(8, bl(7)), (10, bl(8))], 0, &CHAIN).unwrap();
+    assert!(transfer::verify_transfer(&a_in, &a_out, 1, &CHAIN, &a_p));
+    assert!(transfer::verify_transfer(&b_in, &b_out, 0, &CHAIN, &b_p));
+    assert!(!transfer::verify_transfer(&b_in, &b_out, 0, &CHAIN, &a_p), "A's proof must not prove B");
+    assert!(!transfer::verify_transfer(&a_in, &a_out, 1, &CHAIN, &b_p), "B's proof must not prove A");
 }

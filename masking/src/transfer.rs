@@ -1,4 +1,4 @@
-//! Milestone 2.5 — multi-IO commitment openings + balance (note→note core).
+//! Milestone 2.5, multi-IO commitment openings + balance (note→note core).
 //!
 //! Proves, in zero-knowledge, for a fixed shape `N_IN` inputs / `N_OUT` outputs:
 //!   1. each input  commitment `C_in_i  = Rescue(v_in_i,  r_in_i)`  (opening = spend authority)
@@ -7,7 +7,7 @@
 //!
 //! This is the value-conservation core of a confidential transfer. The hidden values are bound
 //! to the public commitments by the in-circuit Rescue (same audited gadget proven in `commit`),
-//! and balance is enforced over those bound values — so the relayer/observer never learns the
+//! and balance is enforced over those bound values, so the relayer/observer never learns the
 //! amounts, yet cannot create value. RANGE proofs on outputs (the `range` gadget) are fused in
 //! M2.5b to close the wrap-around case; see `docs/DESIGN.md`.
 //!
@@ -340,7 +340,7 @@ pub fn prove_transfer(
     let sum_in: u128 = in_notes.iter().map(|n| n.0 as u128).sum();
     let sum_out: u128 = out_notes.iter().map(|n| n.0 as u128).sum();
     if sum_in != sum_out + fee as u128 {
-        return None; // unbalanced — honest prover refuses
+        return None; // unbalanced, honest prover refuses
     }
     let prover = TransferProver::new(proof_options());
     let trace = prover.build_trace(in_notes, out_notes);
@@ -399,7 +399,7 @@ mod tests {
 
     #[test]
     fn unbalanced_transfer_cannot_be_proven() {
-        // 10 + 7 in -> 12 + 5 out + fee 1  (17 != 18) — honest prover refuses
+        // 10 + 7 in -> 12 + 5 out + fee 1  (17 != 18), honest prover refuses
         let ins = [(10u64, 1u64), (7u64, 2u64)];
         let outs = [(12u64, 3u64), (5u64, 4u64)];
         assert!(prove_transfer(&ins, &outs, 1).is_none());

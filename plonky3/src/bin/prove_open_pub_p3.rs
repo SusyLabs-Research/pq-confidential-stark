@@ -1,18 +1,24 @@
-//! Emit a Plonky3 v4 public-value opening proof + commitment as hex, for driving live
-//! shield_v4 / unshield_v4. Args: value blinding context_hex(64). context = "00"*32 for a shield.
-use qbc_pq_confidential_p3::open_pub;
-fn hx(b: &[u8]) -> String { let mut s=String::new(); for x in b { s.push_str(&format!("{:02x}",x)); } s }
+//! Emit a Plonky3 public-value opening proof + commitment as hex.
+//! Args: op(shield|unshield) value context_hex(64) chain_id_hex(64). A fresh 4-element blinding is
+//! drawn from OS entropy and printed (keep it secret: it is the note opening).
+use qbc_pq_confidential_p3::{open_pub, rescue};
+fn hx(b: &[u8]) -> String { b.iter().map(|x| format!("{:02x}", x)).collect() }
+fn h32(s: &str) -> [u8; 32] {
+    let mut o = [0u8; 32];
+    for i in 0..32 { o[i] = u8::from_str_radix(&s[i * 2..i * 2 + 2], 16).expect("hex"); }
+    o
+}
 fn main() {
     let a: Vec<String> = std::env::args().skip(1).collect();
-    let value: u64 = a.get(0).and_then(|s| s.parse().ok()).unwrap_or(1000);
-    let blind: u64 = a.get(1).and_then(|s| s.parse().ok()).unwrap_or(42);
-    let ctx_hex = a.get(2).cloned().unwrap_or_else(|| "00".repeat(32));
-    let mut ctx = [0u8; 32];
-    let cb = (0..32).map(|i| u8::from_str_radix(&ctx_hex[i*2..i*2+2],16).unwrap()).collect::<Vec<_>>();
-    ctx.copy_from_slice(&cb);
-    let (commitment, proof) = open_pub::prove_open_pub(value, blind, &ctx);
+    let op = match a.get(0).map(|s| s.as_str()) { Some("unshield") => open_pub::OpenPubOp::Unshield, _ => open_pub::OpenPubOp::Shield };
+    let value: u64 = a.get(1).and_then(|s| s.parse().ok()).unwrap_or(1000);
+    let ctx = h32(&a.get(2).cloned().unwrap_or_else(|| "00".repeat(32)));
+    let chain = h32(&a.get(3).cloned().unwrap_or_else(|| "00".repeat(32)));
+    let blinding = rescue::random_blinding();
+    let (commitment, proof) = open_pub::prove_open_pub(value, &blinding, op, &ctx, &chain).expect("value < 2^62 and context fits op");
     println!("commitment {}", hx(&commitment));
     println!("value {}", value);
+    println!("blinding {:?}", blinding);
     println!("proof {}", hx(&proof));
     eprintln!("proof_bytes={}", proof.len());
 }

@@ -3,36 +3,52 @@ title: "Post-Quantum Confidential Transactions with In-Runtime STARK Verificatio
 slug: "pq-confidential-stark"
 authors: "Ash Brown, SusyLabs Research / QuantumAI Blockchain"
 date: "2026-06-29"
-version: "1.0.1 (preprint, for peer review)"
+revised: "2026-12-08"
+version: "2.0.0 (preprint, for peer review)"
 status: "preprint"
 ---
 
 *Revision note, 10 November 2026: an earlier version of this paper said the runtime integration and the value-bearing promotion followed an independent review, that a third round of three independent expert reviews was commissioned, and that the prior construction's soundness was audited. No independent review has been performed yet. Reviews to date were internal: our own adversarial self-review, two internal reviewer passes, and a third internal round of three reviews. No third-party audit exists.*
 
+*Revision note, 8 December 2026 (version 2.0.0): this version revises the construction on the natively zero-knowledge path and corrects statements in version 1 that overstated its hiding and its spend authorisation. The reviews that led to this revision were internal.*
+
 ## Abstract
 
-We present a confidential transaction system for a sovereign, post-quantum Layer-1 blockchain in
-which every security property that protects value, namely amount-hiding, no-inflation soundness, and
-spend authorization, is resistant to a quantum adversary. Existing confidential schemes based on
+We present a confidential transaction system for a sovereign, post-quantum Layer-1 blockchain, designed so
+that the two properties that protect value in the pool, amount hiding and no-inflation soundness, rest on
+hash-based assumptions rather than on the discrete logarithm. Existing confidential schemes based on
 Pedersen commitments and Bulletproofs hide amounts with information-theoretic security but rest their
 no-inflation guarantee on the discrete logarithm assumption, which Shor's algorithm breaks. We move
 that guarantee onto a hash-based, transparent-setup STARK over the Goldilocks field, using the
-Rescue-Prime permutation as the in-circuit commitment. The verifier is small and deterministic, so it
-runs inside the chain runtime itself with no host function and no trusted node component, which removes
-a class of consensus-split risk. We describe three algebraic intermediate representations (an opening
-circuit, a public-value opening for the plaintext on and off ramps, and a two-input two-output transfer
-that proves balance and range in a single proof), a zero-knowledge construction layered on a STARK
-library that is not natively zero-knowledge, and the on-chain protocol that binds the pieces into a
-shielded pool. We give a soundness argument that the in-field balance equation cannot wrap the field
-modulus, report an empirical witness-indistinguishability evaluation, and disclose two critical
-implementation findings that we discovered through adversarial self-review and have remediated. We are
-explicit about what is proven and what is evidenced: soundness is argued and tested, while the
-zero-knowledge property is supported by a verified masking-margin and an empirical distinguisher at
-chance, and a formal zero-knowledge proof is the principal open problem for which we invite peer review.
+Rescue-Prime permutation as the in-circuit commitment. The verifier is small and deterministic and builds
+for the wasm32 target without the standard library, so it is designed to run inside the chain runtime
+itself with no host function and no trusted node component, which removes a class of consensus-split risk.
+We describe three algebraic intermediate representations (an opening circuit, a public-value opening for
+the plaintext on and off ramps, and a two-input two-output transfer that proves balance and range in a
+single proof), two zero-knowledge constructions (a prior one that layers trace masking on a STARK library
+that is not natively zero-knowledge, and the current one on a hiding polynomial-commitment scheme, which
+this version revises), and the on-chain protocol that binds the pieces into a shielded pool. We give a
+soundness argument that the in-field balance equation cannot wrap the field modulus, and Section 6 records
+two critical implementation findings from the first review rounds of the system and their remediation.
+
+We are explicit about what is proven and what is evidenced. Soundness is argued and tested. The
+zero-knowledge property of the current construction is supported by a counting argument on its parameters,
+enforced at build time and by test, and by an empirical distinguisher at chance. That is not a formal
+zero-knowledge proof, and obtaining one is the principal open problem for which we invite peer review.
+
+We are equally explicit about spend authorisation. In the construction as specified, knowledge of a note's
+opening (its value and blinding) authorises spending it, and whoever creates a note knows its opening. The
+construction therefore supports flows in which the creator and the owner of a note are the same party, and
+it does not by itself give a recipient exclusive control of a note created for them. Recipient-exclusive
+notes need an owner key proved in the circuit, which is designed and not built.
+
+**Status.** Version 2 of the construction is built: it is implemented and tested in the artifact repository.
+The confidential calls on the QBC network are being upgraded to this revision, and the network should not be
+relied on for the properties described here until that upgrade is live.
 
 **Artifact availability.** The constructions, verifiers, provers, test vectors, and the empirical and
 panic-safety batteries described here are published for review at
-<https://github.com/QuantumAI-Blockchain/qbc-confidential-zk>. Each component is mapped to its
+<https://github.com/SusyLabs-Research/pq-confidential-stark>. Each component is mapped to its
 corresponding section, and every claim that can be reproduced from a clean checkout is reproducible there.
 
 ## 1. Introduction
@@ -52,9 +68,10 @@ Bulletproof confidential scheme is classical: a sufficiently large quantum compu
 balance proof and mint value, even though it could never read the hidden amounts.
 
 For a chain whose entire thesis is post-quantum security this is the wrong place to leave a classical
-assumption. The contribution of this work is a confidential transaction system in which soundness, as
-well as hiding and authorization, is post-quantum, and in which the verifier is cheap enough to live in
-consensus rather than in a side service.
+assumption. The contribution of this work is a confidential transaction system in which
+no-inflation soundness and amount hiding rest on hash-based assumptions, and in which the verifier is small
+enough to be compiled into the chain runtime rather than run in a side service. Spend authorisation is
+narrower than version 1 of this paper stated; Sections 4 and 5.3 give the property that holds.
 
 Our design choices are: hash-based proofs (STARKs) for transparent setup and post-quantum soundness;
 the Rescue-Prime permutation as the in-circuit hash so that commitments and proofs share one primitive;
@@ -66,10 +83,15 @@ the plaintext UTXO layer.
 
 **STARKs.** A Scalable Transparent Argument of Knowledge proves that an execution trace satisfies a set
 of algebraic constraints. The only cryptographic assumption is that the underlying hash is collision
-resistant, so there is no trusted setup and no number-theoretic hardness to be broken by Shor. We build
-on Winterfell, an audited Rust STARK library, with the Blake3 hash for Fiat-Shamir and the FRI low-degree
-test. We use a conjectured-security target of at least 96 bits, reached over the 64-bit base field by a
-cubic field extension.
+resistant, so there is no trusted setup and no number-theoretic hardness to be broken by Shor. The prior
+construction builds on Winterfell, an audited Rust STARK library, with the Blake3 hash for Fiat-Shamir and
+the FRI low-degree test, and uses a conjectured-security target of at least 96 bits, reached over the
+64-bit base field by a cubic field extension. The current construction builds on Plonky3 (the 0.6.1
+releases of its crates) with its hiding FRI polynomial-commitment scheme, a quadratic extension of the
+base field for the challenges, and the Poseidon2 permutation for the Merkle commitments and the
+Fiat-Shamir challenger. Its FRI configuration is 56 queries at a blowup factor of eight with 16 bits of
+query proof of work. The configuration file records this as targeting about 100 bits of soundness; we have
+not recomputed that figure for this revision and list it as unverified in Section 8.
 
 **Field and hash.** The base field is the Goldilocks prime field with modulus p = 2^64 minus 2^32 plus 1.
 The in-circuit hash is Rescue-Prime (the Rp64_256 instance), a sponge with a state of twelve field
@@ -77,8 +99,11 @@ elements, a rate of eight and a capacity of four, and seven rounds. Its low alge
 efficient to express as constraints, which is why algebraic hashes are standard inside STARK circuits.
 
 **Commitments.** A note commits to a value v and a blinding b as C = RescuePrime(v, b), a digest of four
-field elements (thirty-two bytes). The binding property of the hash means a commitment determines its
-opening, which lets us link otherwise separate proofs by the commitments they share.
+field elements (thirty-two bytes). On the prior path the blinding is one field element. In version 2 of
+the current path it is four field elements (about 256 bits), so C = RescuePrime(v, b0, b1, b2, b3). The
+commitment is a hash, so its hiding is computational, not information-theoretic. The binding property of
+the hash means a commitment determines its opening, which lets us link otherwise separate proofs by the
+commitments they share.
 
 ## 3. Construction
 
@@ -92,9 +117,14 @@ that the inverse S-box of the next state, after removing the second round consta
 inverse MDS matrix, raised to the S-box exponent, equals the MDS image of the seventh power of the current
 state plus the first round constant. The digest is captured by a boundary assertion that the four digest
 cells at the digest row equal the public commitment. Because v and b at row zero are unconstrained, the
-prover is free to choose them, and the circuit proves exactly the opening relation and nothing more.
+prover is free to choose them, and the circuit proves exactly the opening relation and nothing more. This
+is the layout of the prior path. The current path proves the same relation with a four-element blinding
+and a lower-degree expression of the round, described in Section 3.6.
 
-### 3.2 Zero-knowledge by trace masking
+### 3.2 Zero-knowledge by trace masking (prior construction)
+
+This subsection describes the prior construction on Winterfell (`masking/` in the repository). The current
+construction obtains hiding from the proving system and is described in Section 3.6.
 
 A STARK proves a statement, but it does not by itself promise to reveal nothing else. The proof opens a
 small number of trace points at pseudo-random positions, and if the trace is short and of low degree, those
@@ -111,7 +141,7 @@ degree across the whole trace rather than a high-degree single-row selector. Thi
 rows unconstrained by setting the number of transition exemptions, and we fill those rows with fresh
 cryptographic randomness drawn from the prover's secure generator. With the number of free random rows
 strictly greater than the number of opened points, the trace polynomials are underdetermined, and the
-witness is statistically hidden. A necessary signature of the randomization is that two proofs of the same
+witness is statistically hidden. A necessary signature of the randomisation is that two proofs of the same
 witness differ.
 
 ### 3.3 Public-value opening for shield and unshield
@@ -120,14 +150,15 @@ The plaintext on and off ramps require a variant in which the value is public. T
 a plaintext output of a known amount and mints a note, and the unshield operation does the reverse, so in
 both cases the amount equals a public plaintext quantity and only the blinding is secret. The public-value
 opening is the opening circuit with one added boundary that asserts the value cell at row zero equals a
-public value, and with the value added to the public inputs. The blinding remains hidden by the same
-masking, which preserves the future unlinkability of the minted note.
+public value, and with the value added to the public inputs. The blinding remains hidden by the hiding of
+the proof.
 
 To prevent a third party from re-pointing an unshield, the public-value opening also binds a thirty-two
 byte context into the proof. The context is packed into eight field elements of four bytes each, which is
 injective, and is included in the public inputs so that it seeds the Fiat-Shamir transcript. A proof is
 therefore invalid under any context other than the one it was generated for. The unshield operation sets
-the context to the destination address, and the shield operation sets a fixed sentinel.
+the context to the destination address, and the shield operation sets a fixed sentinel. In version 2 the
+public inputs also carry an operation tag and a chain identifier (Section 3.6).
 
 ### 3.4 The transfer circuit
 
@@ -145,37 +176,83 @@ The public inputs of the transfer are the input commitments, the output commitme
 amounts never appear. The four note circuits and the range gadgets are bound to those commitments, so a
 proof commits to a specific set of inputs, outputs, and fee.
 
+In version 2 of the current path the input values are range-checked in the circuit as well as the output
+values, the range gadget is a direct decomposition into 62 bit columns, the public inputs include a chain
+identifier, and the verifier rejects a transfer that names the same input commitment twice.
+
 ### 3.5 In-runtime verification
 
-The verifier is small and deterministic and does not depend on the prover. We compile it into the chain
-runtime, so that confidential validity is checked identically by every validator as part of the
-state-transition function. There is no host function and no native node component for the post-quantum path,
-which means a confidential transfer cannot cause a consensus split between nodes that do and do not run a
-side service, and an upgrade that changes the verifier propagates as an ordinary on-chain runtime upgrade.
+The verifier is small and deterministic and does not depend on the prover. It is written to be compiled
+into the chain runtime, so that confidential validity is checked identically by every validator as part of
+the state-transition function. In that arrangement there is no host function and no native node component
+for the post-quantum path, which means a confidential transfer cannot cause a consensus split between nodes
+that do and do not run a side service, and an upgrade that changes the verifier propagates as an ordinary
+on-chain runtime upgrade.
+
+For version 2 the evidence in the repository is that the verifier library builds for the wasm32 target
+without the standard library, and that the verifiers return false without panicking on every input of the
+adversarial fuzz test (docs/FIX-EVIDENCE.md). The repository contains no runtime code. The integration of
+version 2 into the QBC network runtime is the upgrade referred to in the status note above, and until it is
+live this section describes a design property, not a deployed one.
+
+### 3.6 The natively zero-knowledge path, version 2
+
+The current construction (`plonky3/` in the repository, crate release 0.2.0) implements the three circuits
+on Plonky3 with its hiding FRI polynomial-commitment scheme. Each row carries the twelve Rescue state cells
+and twelve intermediate cells, so that a round is two degree-seven constraints with the round constants
+added rather than nested inside a power. Every trace has 128 rows. The Rescue computation occupies rows 0 to 7
+and the digest is read on row 7; the remaining rows are padding that the Rescue block does not constrain, and
+the round and digest constraints are gated to their rows by periodic selectors. The hiding scheme
+interleaves one random row per trace row, so the committed domain has 256 points and an honest proof
+carries a `degree_bits` value of 8. The scheme also appends four random codewords to every committed
+matrix and salts the Merkle leaves. The note commitment absorbs the value and a four-element blinding. The
+transfer trace has 348 columns: four note blocks of 24 columns, four held-value columns, and 62 range-bit
+columns for each of the two outputs and the two inputs. The FRI configuration is 56 queries at a blowup
+factor of eight with 16 bits of query proof of work. The hiding consequences of these parameters are
+analysed in Section 5.2.
+
+**Verifier hardening.** Version 2 validates its inputs before the proving system is invoked. Each verifier
+accepts only the one proof shape an honest prover produces, a `degree_bits` value of 8, and rejects any
+other. Commitments must be canonical field encodings: a limb at or above the field modulus is rejected. The
+public-value opening rejects a public value at or above two to the sixty-second power. Its public inputs
+carry an operation tag that separates shield from unshield, with the rule that a shield uses the all-zero
+context and an unshield does not, so a proof made for one operation is not accepted as the other. Every
+statement carries a 32-byte chain identifier in its public inputs, so a proof made for one chain is not
+accepted on another.
 
 ## 4. On-chain protocol
 
-A note is an unspent commitment in a pool keyed by the commitment. Three operations move value.
+A note is an unspent commitment in a pool keyed by the commitment. Three operations move value. This
+section specifies the protocol; its status on the QBC network is given in the status note and in
+Appendix B.
 
-**Shield.** A holder burns a plaintext output of value V and mints a note. The operation is authorized by a
+**Shield.** A holder burns a plaintext output of value V and mints a note. The operation is authorised by a
 post-quantum lattice signature (Dilithium at NIST Level 5) over a message that binds the spent output, the
 minted commitment, and V. The minted commitment is proven, by the public-value opening with the shield
-context, to open to exactly V, so no value is created on the way in.
+operation tag and context, to open to exactly V, so no value is created on the way in.
 
-**Transfer.** A holder spends two notes and creates two, with the amounts hidden. The single transfer proof
-establishes balance and range. The spent commitments move to a spent set, which prevents replay, and the new
-commitments enter the pool. The fee is the only public quantity and is destroyed, which is deflationary and
-safe.
+**Transfer.** A party that knows the openings of two notes spends them and creates two, with the amounts
+hidden. The single transfer proof establishes balance and range. The spent commitments move to a spent set,
+which prevents replay, and the new commitments enter the pool. The fee is the only public quantity and is
+destroyed, which is deflationary and safe.
 
-**Unshield.** A holder spends a note and mints a plaintext output of value V at a destination. The
-public-value opening with the destination as context both authorizes the spend, since only the holder of the
-blinding can produce it, and binds the destination, so the operation cannot be re-pointed in transit. A
-running pool total is decremented under a checked, fail-closed subtraction, so that any accounting desync
-aborts the operation rather than silently minting.
+**Unshield.** A party that knows the opening of a note spends it and mints a plaintext output of value V at
+a destination. The public-value opening with the destination as context shows that the prover knows the
+opening, which is what authorises the spend, and binds the destination, so the operation cannot be
+re-pointed in transit. A running pool total is decremented under a checked, fail-closed subtraction, so that
+any accounting desync aborts the operation rather than silently minting.
 
-The proof is generated on the holder's own device. A relayer that submits the transaction and pays the outer
-fee sees only commitments, a public fee, an opaque proof, and, for unshield, a destination that is bound into
-that proof. The holder's amounts and blindings never leave the device.
+**Spend authority.** In the construction as specified, knowledge of a note's opening (its value and
+blinding) authorises spending it. Whoever creates a note knows its opening. The construction therefore
+supports flows in which the creator and the owner of a note are the same party: shielding one's own funds,
+transferring between one's own notes, and unshielding them. It does not by itself give a recipient
+exclusive control of a note created for them. Recipient-exclusive notes need an owner key whose knowledge
+is proved in the circuit. Status of that extension: designed (docs/SPEND-AUTHORITY.md), not built.
+
+The proof is generated on the prover's own device. A relayer that submits the transaction and pays the
+outer fee sees only commitments, a public fee, an opaque proof, and, for unshield, a destination that is
+bound into that proof. The prover's amounts and blindings are not sent to the relayer. How a payer conveys
+the opening of an output note to a recipient is outside the construction as specified.
 
 ## 5. Security analysis
 
@@ -191,14 +268,53 @@ of which are below the modulus. The field equation therefore equals the integer 
 possible. The bound is far above the maximum supply of the chain, so no legitimate amount is excluded. Output
 range is enforced in-circuit, and input range holds inductively because every note enters the pool through a
 range-checked path, namely a shield of a bounded plaintext amount or an output of a prior bounded transfer.
+In version 2 of the current path the input range is also enforced in the circuit, the public-value opening
+rejects a public value at or above the bound, and the verifier rejects a fee at or above it.
 Commitment binding ties each value in the balance to the committed value through the difference column and the
 digest boundary.
 
 ### 5.2 Zero-knowledge: amount-hiding
 
 The amounts are not in the public inputs, so the on-chain data of a transfer is exactly the commitments, the
-fee, and the proof. Hiding therefore reduces to the proof revealing nothing about the witness. We give two
-forms of evidence.
+fee, and the proof. Hiding therefore reduces to the commitments and the proof revealing nothing about the
+witness. The evidence differs between the two constructions, and we give each in turn.
+
+**Current construction (natively zero-knowledge path, version 2).** Hiding on this path comes from the
+hiding polynomial-commitment scheme, and it depends on the randomness that scheme adds exceeding what a
+proof opens. Version 2 sets the parameters so that this holds with a margin, and checks it mechanically.
+Every trace has 128 rows, and the scheme adds one random row per trace row, so each committed column
+carries 128 random degrees of freedom. A proof opens each column at the FRI query positions and at two
+out-of-domain points. There are 56 queries. We count two rows per query, which is conservative and allows
+for the next-row constraints of the circuits. The two out-of-domain values lie in the quadratic extension
+field, so each fixes two base-field coordinates of a column and the two points count as four. The total is
+2 x 56 + 4 = 116 opened values. The hiding margin is 128 minus 116, which is 12, against a required minimum
+of 8. The check
+is enforced twice. It is a compile-time assertion in `plonky3/src/config.rs`, so a parameter change that
+breaks the margin does not build. It is also a test, `plonky3/tests/hiding_margin.rs`, which reads the
+query count, the opened rows and the committed domain size from real proofs of all three circuits and
+asserts the same margin.
+
+The scheme also appends four random codewords to every committed matrix and salts the Merkle leaves, and
+the prover draws this randomness from a ChaCha20 generator seeded with two independent 256-bit values from
+the operating system. The note commitment uses a four-element blinding of about 256 bits, so the commitment
+hides the value computationally.
+
+Empirically, the leakage distinguisher (`plonky3/tests/zk_leakage_p3.rs`) generates transfer proofs that
+differ only in a hidden amount, 120 proofs per class with fresh randomness each time, and trains a held-out
+linear distinguisher over the proof bytes. Over three runs the measured accuracy was 0.514, 0.500 and 0.542
+against a chance value of 0.5, and a positive control with an injected signal was recovered with accuracy
+1.000 each time (docs/FIX-EVIDENCE.md). With 120 proofs per class, differences of this size between runs
+are sampling noise. Two proofs of one statement differ.
+
+We say plainly what this evidence is. The margin is a counting argument. The distinguisher is empirical
+evidence from one simple statistical test, which would detect gross leakage and cannot rule out structured
+leakage. Neither is a formal zero-knowledge proof. We take the hiding of the library's commitment scheme,
+for our pinned version and parameters, as an assumption (Appendix A.7, Track I), and that assumption has
+not been independently reviewed.
+
+**Prior construction (masking path).** The figures in the rest of this subsection are those reported in
+version 1 of this paper for the masking path. The masking margin is reproduced by a test in the repository;
+the empirical figures were not re-measured for this revision. We give two forms of evidence.
 
 First, the masking margin is correct against the library, not merely assumed, once the extension field is
 counted properly. The implementation reveals one trace row per query position, for forty two queries, plus an
@@ -235,20 +351,34 @@ FRI-layer commitments, not only the trace openings. The empirical test exercises
 therefore broader than the masking-margin argument alone, but a formal zero-knowledge proof or a simulator
 remains the principal open problem.
 
-### 5.3 Non-malleability and authorization
+### 5.3 Non-malleability and authorisation
 
 The transfer outputs are committed in the proof, so a transfer cannot be redirected. The unshield destination
 is bound by the Fiat-Shamir context, so a captured unshield proof cannot be re-pointed by a relayer or a
-mempool observer. The shield is authorized by a Dilithium signature over the spent output, the commitment, and
-the value. Replay is prevented by the spent set: a re-submitted transfer fails because its inputs are no longer
-unspent.
+mempool observer. In version 2 the operation tag and the chain identifier are bound in the same way. The
+shield is authorised by a Dilithium signature over the spent output, the commitment, and the value. Replay
+is prevented by the spent set: a re-submitted transfer fails because its inputs are no longer unspent.
+
+Spending a note is authorised by knowledge of its opening, as stated in Section 4. That authority is not
+exclusive to an intended recipient, because whoever created the note knows its opening too. Version 1 of
+this paper said that only the holder of a note can spend it. That holds when the creator and the owner of
+the note are the same party, and not otherwise. Recipient-exclusive notes need an owner key proved in the
+circuit, which is designed (docs/SPEND-AUTHORITY.md) and not built.
 
 ### 5.4 Quantum resistance across layers
 
-Hiding is information-theoretic. Soundness rests only on a collision-resistant hash. Authorization uses a
-lattice signature. None of the three relies on a problem that Shor's algorithm solves.
+Commitment hiding is computational: it rests on the Rescue-Prime hash with a blinding of about 256 bits,
+and it is not information-theoretic. Proof hiding rests on the hiding commitment scheme under the
+parameters of Section 5.2. Soundness rests only on a collision-resistant hash. The shield is authorised by
+a lattice signature. None of these relies on a problem that Shor's algorithm solves. Authority to spend a
+note is knowledge of its opening, which involves no number-theoretic assumption either, but it carries the
+limitation of Section 5.3: we do not claim post-quantum spend authorisation for a note created by another
+party, and will not until the owner key is built.
 
 ## 6. Adversarial review and remediation
+
+This section records the review rounds that preceded version 1 of this paper. The revision of 8 December
+2026 is covered by the revision note at the head of the paper and by Sections 3.6, 4 and 5.
 
 We subjected the system to adversarial self-review at the level of the constraint arithmetic, in addition to
 two internal reviewer passes over the integration. Two critical findings emerged and have been remediated,
@@ -256,7 +386,7 @@ and we disclose them in the interest of transparency.
 
 The first was the field-wraparound inflation of Section 5.1. Before the fix, a prover could mint value by
 setting the fee to p minus X. We confirmed the exploit with a proof-of-concept that verified through the exact
-runtime entry point, then deployed the value and fee bounds and confirmed on the live chain that the minting
+runtime entry point, then deployed the value and fee bounds and confirmed on the QBC network that the minting
 transaction is now rejected.
 
 The second was that the unshield opening did not bind the destination, so a relayer or a mempool observer could
@@ -268,18 +398,18 @@ A reviewer who trusts only the cryptographic primitives would have missed the in
 in the interaction between a field equation and an unbounded public input, which is why review at the level of
 the arithmetic matters.
 
-We then ran a third round of three internal expert reviews, over the AIR soundness, the
-zero-knowledge hiding, and the protocol integration respectively. They agreed on a set of findings, which we
-have since closed on the live chain, and we disclose them here. The first is that the binding fix of Section 3.3
-had been applied to the zero-knowledge transfer path but not to the legacy first-generation opening proof, whose
+We then ran a third round of three internal expert reviews, over the AIR soundness, the zero-knowledge
+hiding, and the protocol integration respectively. They agreed on a set of findings, which we have since
+closed on the QBC network, and we disclose them here. The first is that the binding fix of Section 3.3 had
+been applied to the zero-knowledge transfer path but not to the legacy first-generation opening proof, whose
 unshield therefore remained re-pointable; we extended the same destination-bound context into the legacy
-verifier, growing its opening blob and bumping its domain-separation tag, and confirmed on the live chain that a
-re-pointed proof is rejected while the legitimate destination still settles. The second is that an earlier
-non-zero-knowledge transfer variant range-proved to one bit more than the safe bound, so that two outputs plus a
-fee could in principle wrap the field; we retired that variant in favour of the zero-knowledge path, which is
-bounded correctly. The third is that a governance seeding entry created notes that were not reflected in the
-conservation counter; we retired it and added a migration that purges the unbacked pool, restoring the counter
-as a true invariant.
+verifier, growing its opening blob and bumping its domain-separation tag, and confirmed on the QBC network
+that a re-pointed proof is rejected while the legitimate destination still settles. The second is that an
+earlier non-zero-knowledge transfer variant range-proved to one bit more than the safe bound, so that two
+outputs plus a fee could in principle wrap the field; we retired that variant in favour of the zero-
+knowledge path, which is bounded correctly. The third is that a governance seeding entry created notes that
+were not reflected in the conservation counter; we retired it and added a migration that purges the unbacked
+pool, restoring the counter as a true invariant.
 
 The legacy-verifier fix carried a deployment lesson worth recording. That verifier runs as a native host
 function rather than inside the runtime wasm, so a runtime upgrade alone changed the blob the runtime emitted
@@ -290,27 +420,56 @@ window. A property change in a consensus host function is a node-software change
 
 ## 7. Performance
 
-We report sizes for both constructions, since they differ. On the live natively-zero-knowledge path the
-transfer proof is approximately one hundred ninety kilobytes and the public-value opening is approximately one
-hundred twenty kilobytes, the browser prover produces a transfer proof in roughly three hundred milliseconds,
-and in-runtime verification is roughly four milliseconds for a transfer and two milliseconds for an opening.
-Carrying the verifier in the runtime grows the compressed runtime by about fifty-eight kilobytes. On the
-original masking path the proofs were smaller, approximately forty-six to fifty kilobytes for a transfer and
-thirty kilobytes for an opening, at the cost that its hiding was evidenced rather than proven. In both cases
-proving runs on the holder's device and verification is in-runtime and deterministic, and the prover and
-verifier compile to native targets and to the wasm32 target, so the same code path proves in the browser and
-verifies in consensus.
+We report sizes for both constructions, since they differ.
+
+For version 2 of the natively zero-knowledge path the figures are measured natively, in a single run of a
+release build (docs/FIX-EVIDENCE.md). The transfer proof is about 506,800 bytes and verifies in 9.8
+milliseconds. The opening proof is about 322,000 bytes and verifies in 6.2 milliseconds. The public-value
+opening proof is about 322,000 bytes, and its verification was not timed. These proofs are large, and
+proving costs rise with them, because the traces have 128 rows and the configuration uses 56 queries.
+
+Version 1 of this paper also reported a browser proving time, in-runtime verification times, and the growth
+of the compressed runtime. Those were version 1 figures. They have not been re-measured for version 2, and
+we have removed them rather than restate them. In-runtime verification is expected to be slower than native
+verification and has not been measured for version 2. Whether the version 2 proof sizes fit a runtime's
+proof size limit and block weight must be checked before deployment.
+
+On the prior masking path, version 1 reported proofs of approximately forty-six to fifty kilobytes for a
+transfer and thirty kilobytes for an opening. These are version 1 figures and were not re-measured.
+
+The verifier library builds for native targets and for the wasm32 target without the standard library. The
+provers in the repository are native command-line tools; a browser prover is not part of the repository.
 
 ## 8. Limitations and open problems
 
-The zero-knowledge property is supported by a verified masking margin and an empirical distinguisher at chance,
-but not by a formal proof, and obtaining one, or a security reduction to a clearly stated assumption, is the
-main item we put forward for peer review. The construction is bespoke and layered on a library not designed for
-zero knowledge, which is a reviewable surface in itself. The provable output range is slightly below two to the
-sixty-second power because of an accumulator representation detail, which is far above supply and not a
-limitation in practice. A first-generation Pedersen path on the same chain still verifies through a node host
-function and should be migrated in-runtime or retired. Operationally, the chain is in a development phase under
-a single administrative key, and re-keying to a multi-party operator key is a launch gate, not a property of the
+The zero-knowledge property is not formally proven on either path. On the current path it is supported by
+the counting argument and the empirical distinguisher of Section 5.2, and it assumes the hiding of the
+library's commitment scheme, which has not been independently reviewed for our pinned version. On the prior
+path it is supported by a verified masking margin and an empirical distinguisher at chance. Obtaining a
+formal proof, or a security reduction to a clearly stated assumption, is the main item we put forward for
+peer review.
+
+Spend authorisation is limited as stated in Sections 4 and 5.3. Knowledge of a note's opening authorises
+spending it and whoever creates a note knows its opening, so the construction as specified does not give a
+recipient exclusive control of a note created for them. The owner key that would do so is designed
+(docs/SPEND-AUTHORITY.md) and not built.
+
+The construction hides amounts. It does not hide which notes a transfer spends and creates: the input and
+output commitments are public inputs of the transfer.
+
+The soundness level of the version 2 FRI configuration is a target recorded in the configuration file and
+was not recomputed for this revision. The version 2 proofs are several hundred kilobytes, and their fit
+within a runtime's limits is not established here. All reviews to date were internal; no independent review
+or third-party audit exists.
+
+The confidential calls on the QBC network are being upgraded to this revision, and the network should not be
+relied on for the properties described here until that upgrade is live.
+
+On the prior path the provable output range is slightly below two to the sixty-second power because of an
+accumulator representation detail, which is far above supply and not a limitation in practice. A
+first-generation Pedersen path on the same chain still verifies through a node host function and should be
+migrated in-runtime or retired. Operationally, the chain is in a development phase under a single
+administrative key, and re-keying to a multi-party operator key is a launch gate, not a property of the
 cryptography described here.
 
 ## 9. Related work
@@ -322,18 +481,24 @@ machinery. Zerocash and the Sapling protocol of Zcash use zk-SNARKs over pairing
 succinct proofs but require a trusted setup and rest on assumptions that are not post-quantum. Hash-based
 proof systems, namely STARKs and the FRI low-degree test, provide transparent setup and plausibly
 post-quantum soundness, and have been used for scaling rollups. Our contribution is to apply a hash-based,
-transparent, post-quantum proof system to confidential payments with an in-consensus verifier, and to combine
-amount-hiding, no-inflation, and authorization so that all three resist a quantum adversary on a sovereign
-chain.
+transparent, post-quantum proof system to confidential payments with a verifier designed to run in consensus,
+and to place both amount hiding and no-inflation soundness on hash-based assumptions on a sovereign chain.
+Spend authority that is exclusive to a recipient is designed and not built.
 
 ## 10. Conclusion
 
-We have described and deployed a confidential transaction system whose amount-hiding, no-inflation soundness,
-and spend authorization are each post-quantum, and whose verifier runs inside the chain runtime. Soundness is
-argued and tested, including the closure of a field-wraparound inflation that we found and fixed, and
-amount-hiding is implemented, live, and supported by a verified masking margin and an empirical distinguisher
-at chance. The principal open problem is a formal zero-knowledge proof of the masking construction, and it is
-for that, and for adversarial scrutiny of the constraint system, that we invite peer review.
+We have described a confidential transaction system whose amount hiding and no-inflation soundness rest on
+hash-based assumptions, and whose verifier is designed to run inside the chain runtime. Version 2 of the
+construction is built and tested in the artifact repository. Soundness is argued and tested, including the
+closure of a field-wraparound inflation that we found and fixed. Amount hiding on the current path is
+supported by a counting argument that is enforced at build time and by test, and by an empirical
+distinguisher at chance; it is not formally proven. Knowledge of a note's opening authorises spending it, so
+the construction as specified supports flows where the creator and the owner of a note are the same party;
+recipient-exclusive notes need an owner key proved in the circuit, which is designed and not built. The
+confidential calls on the QBC network are being upgraded to this revision, and the network should not be
+relied on for the properties described here until that upgrade is live. The principal open problem is a
+formal zero-knowledge proof, and it is for that, and for adversarial scrutiny of the constraint system, that
+we invite peer review.
 
 ## References
 
@@ -351,6 +516,7 @@ for that, and for adversarial scrutiny of the constraint system, that we invite 
 8. T. Jedusor. Mimblewimble. 2016.
 9. NIST. FIPS 204: Module-Lattice-Based Digital Signature Standard (ML-DSA / CRYSTALS-Dilithium). 2024.
 10. Winterfell: a STARK prover and verifier (Rust). Open-source library.
+11. Plonky3: a toolkit for polynomial IOPs (Rust). Open-source library.
 
 ## Appendix A: Toward a formal zero-knowledge proof of the masking construction
 
@@ -358,7 +524,8 @@ This appendix states the zero-knowledge property we aim to prove, gives the simu
 as far as it goes, identifies the single remaining obligation, and lays out the work to close it. We
 write it so that an independent cryptographer can review a complete argument rather than reconstruct
 one. We are deliberate about the boundary between what is proven, what is reduced to a standard
-sub-result, and what is supported only by evidence.
+sub-result, and what is supported only by evidence. Sections A.1 to A.6 concern the prior masking
+construction. The current construction is treated in A.7 (Track I) and A.8.
 
 ### A.1 The protocol as a non-interactive argument
 
@@ -453,20 +620,22 @@ result, which is the channel we most want independent eyes on.
 
 ### A.7 A formal proof plan
 
-The engineering prerequisite for the strongest form of this argument is already complete: the circuits have
-been reimplemented on a natively zero-knowledge proving stack and that path is live and value-bearing
-(appendix A.8 and appendix B). What remains is the mathematics, and this section sets out the plan for it in
-two tracks. Track I is the inherited-hiding argument for the natively zero-knowledge path; it is short and
-nearly complete. Track II is the full simulator-based proof for the original masking path; it is the
-principal open problem this paper invites review on. Both tracks target the same definition.
+The circuits have been reimplemented on a natively zero-knowledge proving stack, and version 2 of that
+reimplementation is built (appendix A.8). What remains is the mathematics, and this section sets out the
+plan for it in two tracks. Track I is the inherited-hiding argument for the natively zero-knowledge path.
+Version 1 of this paper called it nearly complete. We no longer do: it depends on a library assumption
+that has not been reviewed and on a parameter-adequacy lemma that is at present a counting argument.
+Track II is the full simulator-based proof for the original masking path. Both tracks are open, and both
+target the same definition.
 
 **Target definition.** We prove non-interactive honest-verifier zero-knowledge for the Fiat-Shamir-compiled
 argument in the random-oracle model. The obligation is to exhibit a probabilistic polynomial-time simulator
-S that, given only the public statement x (the input and output commitments, the public fee, and the
-destination context) and the ability to program the random oracle, outputs a transcript whose distribution
-is indistinguishable from a real proof produced for any witness w consistent with x. The distinguishing
-advantage is bounded by a quantity epsilon that we tie to the security parameter: statistically for Track II,
-and computationally modulo one stated library assumption for Track I.
+S that, given only the public statement x (the input and output commitments, the public fee, the destination
+context and, in version 2, the operation tag and the chain identifier) and the ability to program the random
+oracle, outputs a transcript whose distribution is indistinguishable from a real proof produced for any
+witness w consistent with x. The distinguishing advantage is bounded by a quantity epsilon that we tie to
+the security parameter: statistically for Track II, and computationally modulo one stated library assumption
+for Track I.
 
 **The transcript object.** So that the simulator's obligations are explicit, a proof consists of: the trace
 Merkle root; the out-of-domain evaluation frame at the challenge point and its shift, over the cubic
@@ -476,25 +645,32 @@ derives every challenge (the out-of-domain point, the constraint-batching coeffi
 challenges, the query positions, the grinding) from these commitments through the oracle. The simulator must
 reproduce all of it without w.
 
-**Track I (the natively zero-knowledge path): near-complete.** The argument reduces to three lemmas.
+**Track I (the natively zero-knowledge path): open.** The argument reduces to four lemmas.
 
 - L0, library zero-knowledge (assumption). The hiding polynomial-commitment scheme and its FRI integration
-  are honest-verifier zero-knowledge: salted Merkle leaves, random codewords, and randomized batching make
+  are honest-verifier zero-knowledge: salted Merkle leaves, random codewords, and randomised batching make
   the commit-and-query transcript simulatable independently of the committed polynomials. We state this as
   the proving system's theorem and discharge it by citing the system's published analysis and, for our exact
   pinned version, by an independent review (a milestone below), not by re-proving the scheme.
+- L0-P, parameter adequacy (ours). The library theorem can apply only when the randomness the scheme adds to
+  each committed column exceeds the number of points at which a proof opens that column. For version 2 this
+  is the count of Section 5.2: 128 random rows against at most 116 opened values, counted in base-field
+  coordinates. It is enforced by a compile-time assertion and a test. Turning the count into a proof for our
+  exact pinned library version, including the quotient and random-codeword commitments, is part of this
+  track.
 - L1-PI, public-input injectivity (ours). Our algebraic intermediate representation exposes as public inputs
-  only x itself: the four commitments as field elements, the fee, and the destination context packed
-  injectively into field elements. We prove the packing is injective and a function of x alone, so the
-  public inputs carry no witness information. This is a few lines of field arithmetic and is what the
-  adversarial public-input battery already exercises empirically.
+  only x itself: the commitments as field elements, the fee, the operation tag, and the destination context
+  and chain identifier packed injectively into field elements. We prove the packing is injective and a
+  function of x alone, so the public inputs carry no witness information. This is a few lines of field
+  arithmetic and is what the adversarial public-input battery already exercises empirically.
 - L1-FS, Fiat-Shamir witness-independence (ours). The context and every other transcript-seeding value are
   functions of x, so the induced challenge distribution depends only on x; a simulator that fixes x induces
   the same challenges.
 
-Given L0, the simulator runs the library simulator on our AIR with public inputs x, and L1-PI together with
-L1-FS guarantee nothing else depends on w. This yields honest-verifier zero-knowledge for the path modulo
-L0. The deliverable is a short written argument (a few pages) plus the commissioned L0 review.
+Given L0 and L0-P, the simulator runs the library simulator on our AIR with public inputs x, and L1-PI
+together with L1-FS guarantee nothing else depends on w. This would yield honest-verifier zero-knowledge
+for the path modulo L0. The deliverable is a written argument plus an L0 review. Both are planned; neither
+exists yet.
 
 **Track II (the masking path): the principal open problem.** We build the simulator as a hybrid sequence
 from the real transcript to the simulated one, discharging one lemma per leakage channel.
@@ -515,7 +691,7 @@ from the real transcript to the simulated one, discharging one lemma per leakage
   are simulatable once those are.
 - L5, the FRI transcript (the open obligation). The tested codeword is a public combination of the masked
   trace and the out-of-domain frame. There are two routes. Route (a), direct: prove that the masking
-  randomizes the first FRI layer so the entire commit-and-query transcript is independent of w, by carrying
+  randomises the first FRI layer so the entire commit-and-query transcript is independent of w, by carrying
   the L2 underdetermination through the folding. Route (b), reductionist: show our instantiation meets the
   preconditions of a published FRI zero-knowledge theorem and invoke it. We take route (a) as primary and
   route (b) as fallback, and the plan names the precise sublemma each needs.
@@ -531,143 +707,91 @@ The quantitative target is a theorem of the form: for every witness consistent w
 simulated transcript distributions are within epsilon, where epsilon is an explicit expression in the
 masking margin and the hash advantage, giving at least k bits of statistical hiding.
 
-**Mechanization and corroboration.** Milestone M1 is done: the margin count is now a regression test rather
+**Mechanisation and corroboration.** Milestone M1 is done: the margin count is now a regression test rather
 than a hand calculation. A function derives the free masking rows, the query count, and the out-of-domain
-base-field constraints (two rows times the cubic degree) directly from the live proof parameters and the
+base-field constraints (two rows times the cubic degree) directly from the actual proof parameters and the
 trace layout, and the test asserts the margin B minus Q minus six equals fourteen and is strictly positive,
 so lowering the masking or raising the query count fails continuous integration instead of silently eroding
-the hiding margin. The remaining mechanization steps stand: where feasible we will sketch the algebraic lemmas
+the hiding margin. The remaining mechanisation steps stand: where feasible we will sketch the algebraic lemmas
 L2, L3, and L4 in a proof assistant, treating L5 and L6 as paper lemmas pending the FRI result. The empirical
 battery of A.6 is retained as corroboration that the implementation matches the proven design, not as a
 substitute for the proof.
 
-We note for completeness that the masking path itself has since been retired from the live chain: the
-natively zero-knowledge path is now the sole zero-knowledge construction carrying value, and the masking path
-remains documented here as the prior construction and as the subject of the Track II proof, which is of
-record-keeping and academic value rather than a live-system dependency.
+We note for completeness that the masking path is the prior construction. It remains documented here as
+such and as the subject of the Track II proof, which is of record-keeping and academic value.
 
 **External review and definition of done.** An independent cryptographer reviews L2 through L7 for Track II
-and L0 together with our L1 lemmas for Track I. The plan is done when Track I is written and reviewed, so the
-natively zero-knowledge path's hiding is proven modulo the cited library theorem, and when Track II's L2
-through L4 are written in full with the cross-extension counting, at least one route of L5 is discharged, L6
-is reduced, and L7 is assembled with an explicit epsilon, all reviewed. At that point the masking path's
-hiding claim moves from evidenced to proven and the principal open problem of this paper is closed.
+and L0 and L0-P together with our L1 lemmas for Track I. The plan is done when Track I is written and
+reviewed, so the natively zero-knowledge path's hiding is proven modulo the cited library theorem and its
+parameter condition, and when Track II's L2 through L4 are written in full with the cross-extension
+counting, at least one route of L5 is discharged, L6 is reduced, and L7 is assembled with an explicit
+epsilon, all reviewed. At that point the masking path's hiding claim moves from evidenced to proven and the
+principal open problem of this paper is closed.
 
-**Milestones.** M1, mechanize the margin counting as a regression test. M2, write Track I and commission the
+**Milestones.** M1, mechanise the margin counting as a regression test. M2, write Track I and commission the
 L0 review. M3, write L2 through L4 with the cross-extension counting. M4, resolve L5, route (a) primary and
 route (b) fallback. M5, reduce L6 and assemble L7 with an explicit epsilon. M6, external review. M7, publish
 the revision.
 
 ### A.8 Reimplementation status
 
-The first step of that plan is done. All three circuits, the opening, the public-value opening, and the
-two-input two-output transfer, have been reimplemented on the hiding AIR stack and verified end to end. The
-Rescue-Prime permutation was reproduced over the new stack's field and cross-checked bit for bit against the
-live chain's hash, so commitments are identical and the two systems are interoperable. Each circuit proves
-and verifies under the hiding polynomial-commitment scheme, the openings bind to their commitments, the
-public-value opening binds its destination through the transcript so a re-pointed proof is rejected, the
-transfer enforces balance and a sixty-two bit output range and rejects forged fees and commitments, and two
-proofs of one statement differ. The audit fixes are carried over: the fee and values are bounded below two to
-the sixty-second power so the balance cannot wrap, and the destination is bound. Because the hiding here is a
-property of the proving system rather than a hand-rolled masking layer, the amount-hiding obligation of A.5 is
-discharged by inheritance once this stack is the one in production: the FRI transcript is randomized by the
-scheme, not argued by us.
+All three circuits, the opening, the public-value opening, and the two-input two-output transfer, have been
+reimplemented on the hiding AIR stack. Status of version 2 (release 0.2.0 of the `plonky3/` crate): built.
+The following is established by the test suite in the repository, with results recorded in
+docs/FIX-EVIDENCE.md.
 
-The pipeline has since been demonstrated end to end, off chain. The verifier compiles to a no_std wasm target
-of the same class as the chain runtime, which establishes that it can run in consensus without a host
-function. A browser prover was built and a two-input two-output transfer proves in about two hundred
-milliseconds in a WebAssembly host. A proof produced by that browser prover verifies under the native
-verifier, so the browser-prove to runtime-verify path is interoperable. The empirical
-witness-indistinguishability battery was re-run on the new proofs: a held-out distinguisher recovers the
-hidden amount at chance while a positive control separates perfectly, so the inherited hiding holds in
-practice as well as in design.
+- The Rescue-Prime permutation is reproduced over the new stack's field, and the note digest is
+  cross-checked against the Winterfell Rp64_256 hash of the same five elements. The version 2 note
+  commitment and proof format differ from version 1: proofs and commitments made with one do not verify
+  under the other.
+- Each circuit proves and verifies under the hiding polynomial-commitment scheme, and the openings bind to
+  their commitments. The public-value opening binds its value, operation tag, destination context and chain
+  identifier, so a re-pointed proof is rejected, and a shield proof is rejected as an unshield and the
+  reverse. The transfer enforces balance and a sixty-two bit range on inputs and outputs, and rejects a
+  forged fee, a forged commitment, a tampered proof and a repeated input. Two proofs of one statement
+  differ.
+- The verifiers reject every `degree_bits` value tried other than 8, every non-canonical commitment limb
+  tried, and a public value at or above two to the sixty-second power, without panicking.
+- A valid transfer proof was rejected under each of 531 altered statements, and 22,835 adversarial
+  verifications produced no panic.
+- The hiding margin of Section 5.2 holds for all three circuits, read from real proofs, and the leakage
+  distinguisher is at chance (accuracy 0.514, 0.500 and 0.542 over three runs; positive control 1.000).
+- The verifier library builds for the wasm32 target without the standard library.
 
-The proof-size optimization has since been done. The first version nested the round constants inside the
-degree-seven inverse S-box, which raised the constraint degree to about fifty and forced a large FRI blowup.
-The standard low-degree layout adds one intermediate S-box-output column per state cell so each round is two
-degree-seven constraints with the constants added rather than nested. This drops the constraint degree to
-seven and the FRI blowup from sixty-four to eight; with the query count tuned to the ninety-six bit target,
-the transfer proof falls from roughly three hundred ninety kilobytes to about one hundred ninety, and the
-opening from about two hundred eighty to one hundred twenty, while proving stays around three hundred
-milliseconds in the browser and the no_std verifier still builds for the runtime target. The exact query
-count, grinding, and blowup are a deploy-time security choice on the known size-versus-soundness curve, and
-a further reduction is available by narrowing the range gadget.
+The low-degree layout is the one described in Section 3.6: one intermediate S-box-output column per state
+cell, so each round is two degree-seven constraints with the constants added rather than nested, which
+keeps the constraint degree at seven and the FRI blowup factor at eight.
 
-The runtime integration has since been built, measured, and, following an internal review, deployed live.
-The native-zero-knowledge verifier is wired into the runtime through two additive entry points, a governance
-seed and a note-to-note transfer, that operate on an isolated pool with no plaintext exit: notes can only be
-seeded by governance and moved note to note, never shielded in from a plaintext output nor unshielded out to
-one, so no real value can ever enter or leave the pool and even a verifier defect cannot create or move funds.
-The verifier runs in consensus with no host function, so the deployment and its rollback are pure runtime
-upgrades requiring no node-software change. The size cost is modest: the compressed runtime grows by about
-fifty-eight kilobytes, an eight percent increase, which lays to rest the concern that a STARK verifier would be
-too large to carry in the runtime. Before deployment the runtime was rehearsed in forked-state, instantiating
-and decoding the full live state with all invariant checks passing, and the verifier was exercised by runtime
-tests and by a panic-safety fuzz of over fourteen thousand adversarial inputs with zero panics.
+The following were reported for version 1 and are not established for version 2: a browser prover and its
+proving time, browser-prove to native-verify interoperability (the interoperability test in the repository
+skips unless a browser-prover output is staged, and no browser prover is in the repository), in-runtime
+verification time, the growth of the compressed runtime, and any runtime integration. We have removed the
+version 1 figures for these rather than restate them.
 
-The verifier has since been exercised on the live chain inside the isolated pool. A tampered transfer proof of
-about one hundred ninety kilobytes was rejected in the block that included it without disturbing finality,
-which is the in-consensus evidence that a malformed proof cannot halt block production, and a valid proof was
-accepted with its input notes spent and its outputs created. Amount-hiding in this pool is therefore a proven
-property of the proving system rather than an evidenced one, now running in consensus.
+Version 1 of this path was integrated into the QBC network runtime after internal review, first in an
+isolated pool and then with plaintext on and off ramps, and version 1 of this paper described that
+integration. It concluded from it that amount hiding on this path was a proven property of the proving
+system. That conclusion overstated the evidence and is withdrawn: hiding on this path is supported by the
+evidence of Section 5.2 and is not formally proven. The confidential calls on the QBC network are being
+upgraded to this revision, and the network should not be relied on for the properties described here until
+that upgrade is live.
 
-The construction has since been promoted from the isolated pool to a value-bearing path. Plaintext on and off
-ramps now run under the same in-runtime verifier, with the same model as the existing live ramps: a shield
-burns a signature-authorized plaintext output and mints a note proven in zero knowledge to open to exactly its
-value, and an unshield spends a note proven to open to a revealed value, bound to its destination, and mints a
-plaintext output, fail-closed on a pool conservation counter so that no soundness defect can release more than
-was shielded in. This promotion was deployed only after an internal review and, because the verifier is
-in-runtime, as a pure runtime upgrade whose rollback is equally a pure runtime upgrade.
+## Appendix B: Deployment status
 
-The value-bearing path has been battle-tested on the live chain. A full round-trip moved real value through
-it: a shield admitted the value into the pool, an unshield whose proof was re-pointed to an attacker's address
-was rejected, and the unshield to the rightful destination was accepted with the note spent and the
-conservation counter returned to zero; a tampered proof of about one hundred twenty kilobytes was rejected in
-the block that included it without disturbing finality. Amount-hiding on this path is therefore a proven
-property of the proving system, running in consensus and carrying real value, alongside the prior construction,
-whose soundness is proven and whose hiding is strongly evidenced. We make no stronger claim than
-that the proven-hiding path is now live and value-bearing and that an internal review preceded its
-deployment.
+Version 1 of this paper carried a record of the runtime upgrades and finalised transactions by which
+version 1 of the natively zero-knowledge path was exercised on the QBC network. That record concerns
+version 1 and is not evidence for any property of version 2, so it is not reproduced here; it remains in
+version 1 of this paper.
 
-## Appendix B: Live deployment record
+Status at the date of this revision, in the four terms we use:
 
-Every claim in this paper about live behaviour is backed by finalized on-chain transactions on
-qbc.network (chain id 3303). The chain reports a continuous block height equal to the substrate
-height plus a fork offset of 208,680; the explorer renders the continuous height. The transactions
-below are all finalized.
+| Item | Status |
+|---|---|
+| Version 2 circuits, provers and verifiers (`plonky3/`, release 0.2.0) | built |
+| Version 2 on the QBC network | planned; the upgrade is in progress and is not live |
+| Owner key for recipient-exclusive notes (docs/SPEND-AUTHORITY.md) | designed |
+| Formal zero-knowledge argument (Appendix A.7) | planned |
+| Independent review | planned |
 
-### B.1 Runtime upgrades
-
-| Change | spec | mechanism |
-|---|---|---|
-| Audit remediation (C-1 dest-binding, v2 retirement, pool purge) | 155 | sudo set_code + staggered node-binary rollout |
-| Plonky3 native-zero-knowledge verifier in-runtime (isolated v4 pool) | 156 | sudo set_code (in-runtime verifier, no node change) |
-| v4 pool promoted to value-bearing (shield_v4 / unshield_v4) | 157 | sudo set_code (in-runtime verifier, no node change) |
-
-### B.2 The value-bearing round-trip (Plonky3 path)
-
-A full round-trip of real value through the natively-zero-knowledge pool, each row a finalized
-extrinsic. Explorer: `https://qbc.network/explorer/block/<continuous height>`.
-
-| Step | Result | extrinsic hash | substrate / continuous block |
-|---|---|---|---|
-| Register the test wallet's Dilithium key | accepted | 0xff6394227fbab2da37ca7f04c5641553481fa37febea8e5ce1b17d596fcf2aa2 | 1032718 / 1241398 |
-| Fund it (v1 unshield to its address) | accepted | 0x2635b3ac3d03662bfc68e3e228f15eb8d57366300a7ff8a27ec1169f9b5deb42 | 1032725 / 1241405 |
-| **shield_v4** (real value into the Plonky3 pool) | **accepted** | 0xf054bdbf57314fb0063ca5dd921a4915eb0f482f3db1b18468bf4008a096595a | 1032729 / 1241409 |
-| **unshield_v4 re-pointed to an attacker address** | **rejected** | 0xbfc421fad797a6b714f7b81d3d21c865249d85a9186d9557d14bd08b290845df | 1032732 / 1241412 |
-| **unshield_v4 to the rightful destination** | **accepted** | 0xcd637ce9467f10fa1ba543db07783dc1faaa36532da3e37c1b2fa6874226c21c | 1032737 / 1241417 |
-
-Block hashes for the three v4 blocks: 1241409 `0x6bfd9dc94f8dd974e71b41e76435185a77a319757d6d1308007038fa57741215`;
-1241412 `0x54e381ffe603daa8fc753f301ce99334d8a57d89476bda31f1fdcc0b2bd2771d`;
-1241417 `0x52d52593a1f25ee36ef77daf4c3fdc52c3ec239326acf7ac3b3e7ed29ee43e56`.
-
-### B.3 On-chain state, which is the conservation proof
-
-The pool conservation counter moved exactly as required: `TotalShieldedV4` was zero before the
-round-trip, became 2000 base units after `shield_v4`, and returned to zero after `unshield_v4`. The
-spent note moved from the unspent set to the spent set, so it cannot be replayed. A tampered transfer
-proof of about 121 kilobytes and a tampered open proof were each rejected in the block that included
-them without disturbing finality, which is the in-consensus evidence that a malformed proof cannot
-halt block production. Finality held at a gap of two to three blocks across every upgrade and every
-test. These facts are readable directly from chain storage (`TotalShieldedV4`, `SpentCommitmentsV4`)
-and from the finalized blocks above.
+The confidential calls on the QBC network are being upgraded to this revision, and the network should not be
+relied on for the properties described here until that upgrade is live.

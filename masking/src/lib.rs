@@ -6,16 +6,16 @@
 //! *amount privacy* (Pedersen is information-theoretically hiding) and *authorization*
 //! (Dilithium5), but its *soundness* (no-inflation) rests on the discrete-log assumption,
 //! which a large quantum computer breaks. This crate replaces that soundness layer with a
-//! **Winterfell STARK** — a FRI/hash-based, transparent-setup proof system whose security
+//! **Winterfell STARK**, a FRI/hash-based, transparent-setup proof system whose security
 //! reduces only to the collision-resistance of a hash, hence **post-quantum**.
 //!
 //! Architecture mirrors the existing `confidential_host`: the (heavy) prover runs off the
-//! runtime — in `wasm32` in the browser, or natively in the CLI — and the verifier runs in
+//! runtime, in `wasm32` in the browser, or natively in the CLI, and the verifier runs in
 //! a native substrate host function. The no_std wasm runtime never carries the STARK code.
 //!
 //! ## This module (Milestone 1): range proof
 //! The anti-overflow / anti-mint core of confidential soundness: prove, with a STARK, that
-//! a value `v` is a valid `RANGE_BITS`-bit number (`0 <= v < 2^RANGE_BITS`) — i.e. it cannot
+//! a value `v` is a valid `RANGE_BITS`-bit number (`0 <= v < 2^RANGE_BITS`), i.e. it cannot
 //! be a wrapped negative used to mint value. Built on the audited Winterfell prove/verify
 //! core; the AIR constraints below are the small, reviewable delta.
 //!
@@ -77,7 +77,7 @@ pub const RANGE_BITS: usize = 63;
 const TRACE_LEN: usize = 64;
 /// Trace columns: the per-step bit, the running doubling accumulator, and a clock
 /// (0,1,2,…). The clock is always strictly increasing, so the trace is never degenerate
-/// (a constant column — e.g. when value=0 — breaks the STARK's DEEP composition).
+/// (a constant column, e.g. when value=0, breaks the STARK's DEEP composition).
 const BIT_COL: usize = 0;
 const ACC_COL: usize = 1;
 const CLK_COL: usize = 2;
@@ -360,7 +360,7 @@ mod tests {
 
     #[test]
     fn out_of_range_value_cannot_be_proven() {
-        // This standalone demo uses RANGE_BITS=63, so 2^63 is out of range — the prover refuses.
+        // This standalone demo uses RANGE_BITS=63, so 2^63 is out of range, the prover refuses.
         let over = 1u64 << RANGE_BITS;
         assert!(prove_range(over).is_none(), "out-of-range value must not be provable");
     }

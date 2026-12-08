@@ -1,4 +1,4 @@
-//! Milestone 2.5b — per-output "range + commitment" proof (closes wrap-around).
+//! Milestone 2.5b, per-output "range + commitment" proof (closes wrap-around).
 //!
 //! Proves, in zero-knowledge, that a PUBLIC commitment `C` opens to `(value, blinding)` with
 //! `C = Rescue(value, blinding)` AND `0 <= value < 2^63`. One value, one 8-row trace.
@@ -7,7 +7,7 @@
 //! The M2.5 `transfer` proof already proves all openings + `Σin = Σout + fee`. The only gap is
 //! that an output could be a wrapped-negative (huge) value. This proof closes it. Because the
 //! Rescue commitment is **binding**, the value proven in-range *here* (against `C_out_j`) is the
-//! same value used in the balance proof *there* (against the same `C_out_j`) — so verifying the
+//! same value used in the balance proof *there* (against the same `C_out_j`), so verifying the
 //! transfer proof plus one range+commitment proof per output yields full soundness, with no
 //! giant fused AIR. Standard "link separate STARKs by a shared binding commitment".
 //!
@@ -355,7 +355,7 @@ fn note_commitment(value: u64, blinding: u64) -> [BaseElement; DIGEST_SIZE] {
 
 /// Prove `C = Rescue(value, blinding)` AND `value < 2^63`. Returns `(commitment, proof)`.
 /// `None` if `value` is out of range (the honest-prover guard; an out-of-range value is in any
-/// case unprovable — the 63-bit accumulator cannot reconstruct it, so the link constraint fails).
+/// case unprovable, the 63-bit accumulator cannot reconstruct it, so the link constraint fails).
 #[cfg(feature = "prover")]
 pub fn prove_range_commit(value: u64, blinding: u64) -> Option<(
     [BaseElement; DIGEST_SIZE],

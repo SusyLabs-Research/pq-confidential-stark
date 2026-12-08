@@ -1,11 +1,11 @@
-//! Zero-knowledge commitment opening — the foundational ZK unit for confidential v3.
+//! Zero-knowledge commitment opening, the foundational ZK unit for confidential v3.
 //!
 //! Proves `C = Rescue(value, blinding)` for a PUBLIC commitment `C`, SECRET `(value, blinding)`,
 //! AND in **statistical zero-knowledge**: the proof reveals nothing about `value`/`blinding`.
 //!
 //! ## How ZK is achieved (in-API, no Winterfell fork)
 //! Winterfell evaluates the LDE on a coset disjoint from the trace rows, so FRI queries never read
-//! a real row directly — leakage is only via interpolation, which needs ≥ trace_length openings.
+//! a real row directly, leakage is only via interpolation, which needs ≥ trace_length openings.
 //! We therefore (a) make the trace long, (b) fill the trailing half with cryptographic RANDOM
 //! rows, and (c) use `num_transition_exemptions` so those rows are unconstrained. With
 //! `#openings (queries + OOD) < #random rows`, the trace polynomials are underdetermined → the
@@ -14,7 +14,7 @@
 //! The Rescue opening is only 7 rounds, too short to host the masking tail. We run the permutation
 //! CONTINUOUSLY for the real region with period-8 round constants (`ARK[7] = 0`, a zero-constant
 //! round), capturing the real digest at row 7 via a boundary. The round constraint is then uniform
-//! (period-8, low degree) — no high-degree single-row selectors.
+//! (period-8, low degree), no high-degree single-row selectors.
 
 use winterfell::{
     crypto::{hashers::Blake3_256, hashers::Rp64_256, DefaultRandomCoin, ElementHasher},

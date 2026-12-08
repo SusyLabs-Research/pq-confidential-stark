@@ -3,7 +3,7 @@
 //! Zero-knowledge requires the proof distribution to be (statistically) independent of the hidden
 //! amount. We generate many proofs for two transfers that differ ONLY in a hidden output amount
 //! (each with fresh random blindings, as in real use), then train the strongest cheap distinguisher
-//! we can — a nearest-centroid classifier over the raw proof bytes — and measure how well it
+//! we can, a nearest-centroid classifier over the raw proof bytes, and measure how well it
 //! recovers the amount on held-out proofs. ZK ⇒ accuracy ≈ 50% (chance). A leak ⇒ accuracy ≫ 50%.
 //!
 //! Controls:

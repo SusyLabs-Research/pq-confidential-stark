@@ -1,15 +1,15 @@
-//! Milestone 2 — in-circuit commitment binding.
+//! Milestone 2, in-circuit commitment binding.
 //!
 //! Proves, in zero-knowledge, `C = RescuePrime(value, blinding)` for a PUBLIC commitment `C`
 //! and SECRET `(value, blinding)`. This is what ties a confidential proof to a public on-chain
 //! note: the verifier learns the proof is *about* commitment `C` without learning the value.
 //!
 //! Built on Winterfell's AUDITED `Rp64_256` parameters (`MDS`, `INV_MDS`, `ARK1`, `ARK2`,
-//! `apply_round`), exposed as public constants — no hand-transcribed round constants.
+//! `apply_round`), exposed as public constants, no hand-transcribed round constants.
 //!
 //! The 7-round Rescue-Prime permutation is encoded as an 8-row, 12-column trace (row 0 = the
 //! sponge's initial state, rows 1..7 = state after each round). The inverse S-box is avoided
-//! via the standard identity — for each round `r`:
+//! via the standard identity, for each round `r`:
 //!
 //!   `(INV_MDS · (next − ARK2[r]))^7  ==  MDS · (cur^7) + ARK1[r]`   (12 constraints, degree 7)
 //!
@@ -258,7 +258,7 @@ impl Prover for CommitProver {
 
 // ───────────────────────── public API ─────────────────────────
 
-/// The Rescue commitment of `(value, blinding)` — exactly `Rp64_256::hash_elements`.
+/// The Rescue commitment of `(value, blinding)`, exactly `Rp64_256::hash_elements`.
 pub fn commit(value: u64, blinding: u64) -> [BaseElement; DIGEST_SIZE] {
     let digest = Rp64_256::hash_elements(&[BaseElement::new(value), BaseElement::new(blinding)]);
     let mut out = [BaseElement::ZERO; DIGEST_SIZE];

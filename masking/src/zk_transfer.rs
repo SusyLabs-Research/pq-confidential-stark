@@ -6,7 +6,7 @@
 //!   3. range: each output `v_out ∈ [0, 2^63)`
 //!
 //! ZK is achieved exactly as in `zk_commit` (continuous Rescue + `num_transition_exemptions`
-//! masking, coset LDE). All constraints are uniform or single-cell boundaries — NO high-degree
+//! masking, coset LDE). All constraints are uniform or single-cell boundaries, NO high-degree
 //! single-row selectors. The balance/range values are bound to the openings via a `diff` column
 //! trick: a column `d = state[4] − vheld` with the single-cell boundary `d[0] = 0` forces the
 //! constant `vheld` column to equal the Rescue input value; balance + range then operate on the
@@ -42,7 +42,7 @@ mod v {
 // bounded < 2^62 (see `verify_zk_transfer_bundle`) and inputs inductively < 2^62 (every note
 // enters via shield_v3 / a prior transfer output, both < 2^62), the balance sums satisfy
 // Σin < 2^63 and Σout + fee < 3·2^62, BOTH below the Goldilocks modulus p ≈ 2^64 − 2^32. The
-// field balance equation therefore equals the integer equation — closing the fee-wraparound
+// field balance equation therefore equals the integer equation, closing the fee-wraparound
 // inflation hole (a malicious prover could otherwise set fee = p − X to mint X). 2^62 base units
 // ≈ 4.6e10 QBC ≫ the 3.3e9 max supply, so no legitimate amount is excluded.
 pub const RANGE_BITS: usize = 62;
@@ -286,7 +286,7 @@ impl ZkTransferProver {
             debug_assert_eq!(cols[acc_c][RANGE_BITS], val_fe, "acc[63] must equal output value");
         }
 
-        // masking tail (exempt rows) — cryptographic randomness in ALL columns
+        // masking tail (exempt rows), cryptographic randomness in ALL columns
         for row in (last_src + 2)..TRACE_LEN {
             for c in 0..WIDTH {
                 cols[c][row] = rand_felt();
@@ -359,7 +359,7 @@ pub fn prove_zk_transfer(
 }
 
 /// Prover convenience that returns 32-byte commitments (4×u64-LE, matching
-/// `verify_zk_transfer_bundle`) + the proof — no winterfell types leak to callers
+/// `verify_zk_transfer_bundle`) + the proof, no winterfell types leak to callers
 /// (CLI / browser-wasm). Returns None on unbalanced or out-of-range inputs.
 #[cfg(feature = "prover")]
 pub fn prove_zk_transfer_bytes(
@@ -453,7 +453,7 @@ mod tests {
 
     #[test]
     fn out_of_range_unprovable() {
-        let ins = [((1u64 << 63), 1u64), (0u64, 2u64)]; // input huge — but balance forces output huge
+        let ins = [((1u64 << 63), 1u64), (0u64, 2u64)]; // input huge, but balance forces output huge
         let outs = [((1u64 << 63), 3u64), (0u64, 4u64)];
         assert!(prove_zk_transfer(&ins, &outs, 0).is_none(), "out-of-range output unprovable");
     }

@@ -1,28 +1,50 @@
-# qbc-confidential-zk: peer-review artifacts
+# pq-confidential-stark: peer-review artifacts
 
 Reference implementations and test artifacts for the paper **"Post-Quantum Confidential
-Transactions with In-Runtime STARK Verification on a Sovereign Layer-1"** (`PAPER.md`).
+Transactions with In-Runtime STARK Verification on a Sovereign Layer-1"** (`PAPER.md`, version
+2.0.0). Repository: <https://github.com/SusyLabs-Research/pq-confidential-stark>.
 
 This repository exists so the paper's claims can be inspected and reproduced. It contains the
 zero-knowledge constructions, their verifiers, the test vectors, and the empirical batteries
 referenced in the paper. It deliberately contains **no chain, node, consensus, AI, or
 integration code, and no keys or infrastructure**: only the cryptography under review.
 
+## Status
+
+Status words used here and in the paper: live, built, designed, planned.
+
+- `plonky3/` release 0.2.0 (paper version 2): **built**. Implemented and tested in this
+  repository. See `CHANGELOG.md` and `docs/FIX-EVIDENCE.md`.
+- The confidential calls on the QBC network are being upgraded to this revision. The network
+  should not be relied on for the properties described here until that upgrade is live.
+- Spend authority: knowledge of a note's opening authorises spending it, and whoever creates a
+  note knows its opening. The construction as specified supports flows where the creator and the
+  owner of a note are the same party. It does not by itself give a recipient exclusive control of
+  a note created for them. The owner key that would do so is **designed**
+  (`docs/SPEND-AUTHORITY.md`), not built.
+- Hiding is supported by a counting argument on the parameters and by empirical evidence. It is
+  not formally proven. No independent review or third-party audit exists.
+
 ## Layout
 
 | Path | Paper sections | What it is |
 |---|---|---|
-| `plonky3/` | 3.x, 5.2, A.7 (Track I), A.8, B | The **live, value-bearing** construction: the natively zero-knowledge path on Plonky3's hiding polynomial-commitment scheme. Opening, public-value opening, and 2-in/2-out transfer circuits, the `no_std` verifier, the prover, and the full test/fuzz/empirical suite. |
-| `masking/` | 3.2, 5.1, A.1–A.7 (Track II) | The **prior** construction: the Winterfell STARK with the trace-masking hiding layer. Retained because the paper analyzes it (the soundness argument and the formal zero-knowledge proof plan), including the mechanized masking-margin count (milestone M1) and the empirical witness-indistinguishability battery. Retired from the live chain; documented here for the record and for the Track II proof. |
+| `plonky3/` | 3.6, 5.2, A.7 (Track I), A.8 | The **current** construction, release 0.2.0, status built: the natively zero-knowledge path on Plonky3's hiding polynomial-commitment scheme. Opening, public-value opening, and 2-in/2-out transfer circuits, the `no_std` verifier, the prover, and the test, fuzz and empirical suite. |
+| `masking/` | 3.2, 5.1, 5.2, A.1 to A.7 (Track II) | The **prior** construction: the Winterfell STARK with the trace-masking hiding layer. Retained because the paper analyses it (the soundness argument and the formal zero-knowledge proof plan), including the mechanised masking-margin count (milestone M1) and the empirical witness-indistinguishability battery. |
+| `docs/` | 4, 5.2, 5.3, 7 | `FIX-EVIDENCE.md`: measured results for release 0.2.0. `SPEND-AUTHORITY.md`: design note for the owner key. |
 
 ## Reproduce
 
 Each directory is a self-contained Rust crate (stable toolchain).
 
 ```
-# Plonky3 path: circuits prove + verify, binding/balance/range, browser-prove to native-verify,
-# panic-safety fuzz, adversarial public inputs, empirical amount-hiding at chance, verify cost.
+# Plonky3 path: circuits prove + verify, binding/balance/range, verifier input validation,
+# hiding margin, panic-safety fuzz, adversarial public inputs, empirical leakage distinguisher,
+# verify cost.
 cd plonky3 && cargo test --release
+
+# Print the measured figures (hiding margin, distinguisher accuracy, proof bytes, verify time).
+cd plonky3 && cargo test --release -- --nocapture
 
 # no_std verifier builds for the runtime target class (wasm32). --lib builds only the verifier
 # library; the CLI provers under src/bin are std-only tools and are not part of the no_std surface.
@@ -36,19 +58,32 @@ cd masking && cargo run --release --bin zk_leakage   # empirical held-out distin
 cd masking && cargo run --release --bin zk_evidence  # full empirical battery
 ```
 
+### Tests in `plonky3/tests`
+
+| File | What it checks |
+|---|---|
+| `hiding_margin.rs` | For each circuit, from the shape of a real proof: random rows added by the hiding scheme minus opened points is at least the required minimum (128 rows, 56 queries, 116 opened values, margin 12, minimum 8). The same check is a compile-time assertion in `src/config.rs`. |
+| `zk_leakage_p3.rs` | Held-out linear distinguisher over transfer proofs that differ only in a hidden amount is at chance; a positive control separates; two proofs of one statement differ. |
+| `verifier_input_validation.rs` | Fixed proof shape (`degree_bits` must be 8), canonical commitment limbs, public value below 2^62, chain identifier bound in all three statements. |
+| `opening_zk.rs`, `open_pub_zk.rs`, `transfer_zk.rs` | Round trips, binding, balance and range, operation tag (a shield proof is rejected as an unshield and the reverse), randomisation, tamper rejection, duplicate input rejected. |
+| `adversarial_public_inputs.rs` | A valid proof is rejected under any altered public input. |
+| `fuzz_verify.rs` | The verifiers never panic on adversarial input. |
+| `rescue_compat.rs` | The note digest equals the Winterfell Rp64_256 hash of the same five elements. |
+| `single_config.rs`, `verify_cost.rs`, `gen_constants.rs` | Config round trip, native verify time and proof bytes, Rescue constant generation. |
+| `wasm_interop.rs` | Optional. Skips (and passes) unless a browser-prover output is staged; no browser prover is in this repository. |
+
 ### Key things a reviewer can check directly
 
-- **Rescue compatibility** (`plonky3/tests/rescue_compat.rs`): the Plonky3 Rescue digest equals the
-  reference hash bit-for-bit across edge and near-modulus inputs.
-- **Masking margin, mechanized** (`masking/src/lib.rs::masking_margin`, milestone M1): the free
+- **Hiding margin** (`plonky3/src/config.rs::hiding_margin`, `plonky3/tests/hiding_margin.rs`): the
+  count is a counting argument, not a zero-knowledge proof. Section 5.2 of the paper states what it
+  does and does not establish.
+- **Masking margin, mechanised** (`masking/src/lib.rs::masking_margin`, milestone M1): the free
   masking rows (B), query count (Q), and out-of-domain base-field constraints are derived from the
-  live parameters; the test asserts `B - (Q + ood) = 14 > 0`. Section A.3 of the paper.
+  proof parameters; the test asserts `B - (Q + ood) = 14 > 0`. Section A.3 of the paper.
 - **Soundness, no inflation**: forged fee / forged commitment / tampered proof are rejected; the
   field-wraparound case is bounded out by the 62-bit range. Section 5.1.
-- **Hiding by the proving system** (`plonky3/`): two proofs of one statement differ; the held-out
-  distinguisher is at chance; a valid proof is rejected under any altered public input
-  (`adversarial_public_inputs.rs`); the verifier never panics over thousands of adversarial inputs
-  (`fuzz_verify.rs`).
+- **Spend authority** (`docs/SPEND-AUTHORITY.md`, paper Sections 4 and 5.3): the limitation above
+  is a property of the statements in this release.
 
 ## Scope and what is intentionally excluded
 
@@ -59,6 +94,6 @@ Excluded (not required to review the cryptography, and out of scope): the Layer-
 pallets, and consensus; the on/off-ramp and relay integration; the AI and virtual-machine layers;
 all deployment, infrastructure, and key material.
 
-## License
+## Licence
 
 MIT (`LICENSE`).

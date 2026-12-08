@@ -1,8 +1,8 @@
 [package]
 name = "qbc-pq-confidential-p3"
-version = "0.1.0"
+version = "0.2.0"
 edition = "2021"
-description = "Plonky3 reimplementation of the QBC post-quantum confidential circuits with NATIVE FRI zero-knowledge (HidingFriPcs). Research branch."
+description = "Plonky3 reimplementation of the QBC network post-quantum confidential circuits with NATIVE FRI zero-knowledge (HidingFriPcs). Research branch."
 license = "MIT"
 
 [dependencies]

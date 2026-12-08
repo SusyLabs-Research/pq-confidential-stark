@@ -51,6 +51,6 @@ fn wasm_proof_verifies_natively() {
     let out_c = [arr32(&hexes[2]), arr32(&hexes[3])];
     let fee: u64 = field(&json, "fee").parse().unwrap();
     let proof = unhex(&field(&json, "proof_hex"));
-    assert!(transfer::verify_transfer(&in_c, &out_c, fee, &proof), "WASM-generated proof must verify natively");
+    assert!(transfer::verify_transfer(&in_c, &out_c, fee, &[0u8; 32], &proof), "WASM-generated proof must verify natively");
     println!("WASM-prove -> native-verify OK (fee={fee}, proof_bytes={})", proof.len());
 }

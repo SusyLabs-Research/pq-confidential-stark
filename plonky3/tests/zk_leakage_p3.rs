@@ -3,13 +3,13 @@
 // ZK => accuracy ~ 0.5. Positive control (injected signal) => ~1.0.
 use qbc_pq_confidential_p3::transfer::prove_transfer;
 
-fn rng() -> u64 { let mut b=[0u8;8]; getrandom::fill(&mut b).unwrap(); u64::from_le_bytes(b) & ((1u64<<40)-1) }
+fn rng() -> [u64;4] { qbc_pq_confidential_p3::rescue::random_blinding() }
 
 // balanced 2-in/2-out, out0 = a, fresh blindings. inputs sum 15, fee 0.
 fn proof_amt(a: u64) -> Vec<u8> {
     let ins=[(10u64,rng()),(5u64,rng())];
     let outs=[(a,rng()),(15-a,rng())];
-    prove_transfer(&ins,&outs,0).expect("ok").2
+    prove_transfer(&ins,&outs,0,&[0u8;32]).expect("ok").2
 }
 fn centroid(s:&[Vec<f64>])->Vec<f64>{let n=s.len() as f64;let d=s[0].len();let mut c=vec![0f64;d];for x in s{for i in 0..d{c[i]+=x[i];}}for v in c.iter_mut(){*v/=n;}c}
 fn dot(a:&[f64],b:&[f64])->f64{a.iter().zip(b).map(|(x,y)|x*y).sum()}

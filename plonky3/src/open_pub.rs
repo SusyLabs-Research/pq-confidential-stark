@@ -1,46 +1,55 @@
 //! Public-value opening AIR on Plonky3 (LOW-DEGREE), shield / unshield ramp, native FRI ZK.
 //!
-//! Proves C = Rescue(value, blinding) with `value` PUBLIC and the blinding hidden, bound to a
-//! 32-byte `context` (unshield: the destination; shield: a sentinel). Same two-degree-7-constraint
-//! Rescue round as `opening` (intermediate `s` columns), plus a first-row boundary value == public.
+//! Proves C = Rescue(value, b0..b3) with `value` PUBLIC and the blinding hidden, bound to an
+//! operation tag (shield or unshield), a 32-byte `context` (unshield: the destination; shield: the
+//! all-zero sentinel) and a 32-byte chain identifier. Same gated Rescue block as `opening`, plus a
+//! first-row boundary value == public.
+//!
+//! Public inputs: commitment (4) ‖ value (1) ‖ op (1) ‖ context (8) ‖ chain_id (8) = 22. The op,
+//! context and chain id are bound through the Fiat-Shamir transcript (the p3 verifier observes all
+//! public values), so a proof made for one op / context / chain fails under any other.
 
 use p3_air::{Air, AirBuilder, BaseAir, WindowAccess};
 use p3_field::PrimeCharacteristicRing;
-#[cfg(feature = "prover")]
-use p3_field::PrimeField64;
 #[cfg(feature = "prover")]
 use p3_matrix::dense::RowMajorMatrix;
 use p3_uni_stark::verify;
 #[cfg(feature = "prover")]
 use p3_uni_stark::prove;
 
-use crate::config::zk_config_verify;
+use crate::air_util::{self, DIGEST};
+use crate::config::{zk_config_verify, Val, EXPECTED_DEGREE_BITS};
+#[cfg(feature = "prover")]
+use crate::config::TRACE_ROWS;
 #[cfg(feature = "prover")]
 use crate::config::zk_config;
-use crate::config::Val;
 #[cfg(not(feature = "std"))]
 use alloc::vec::Vec;
-use crate::constants::{ARK1, ARK2, CAPACITY_INIT, MDS, NUM_ROUNDS, STATE_WIDTH};
-#[cfg(feature = "prover")]
-use crate::rescue;
+use crate::constants::STATE_WIDTH;
 
-const TRACE_ROWS: usize = 8;
-const DIGEST: usize = 4;
 const WIDTH: usize = 2 * STATE_WIDTH;
 const CTX_ELEMS: usize = 8;
-const N_PUBLIC: usize = DIGEST + 1 + CTX_ELEMS; // commitment(4) + value(1) + context(8) = 13
+const N_PUBLIC: usize = DIGEST + 1 + 1 + CTX_ELEMS + CTX_ELEMS; // 22
+/// Public values are bounded below 2^62 (the pool's range invariant).
+pub const VALUE_BOUND: u64 = 1u64 << 62;
 
-/// All-zero shield-context sentinel (matches the deployed `SHIELD_CONTEXT`).
+/// All-zero shield-context sentinel.
 pub const SHIELD_CONTEXT: [u8; 32] = [0u8; 32];
 
-fn pack_ctx(ctx: &[u8; 32]) -> [Val; CTX_ELEMS] {
-    let mut out = [Val::ZERO; CTX_ELEMS];
-    for i in 0..CTX_ELEMS {
-        let mut le = [0u8; 4];
-        le.copy_from_slice(&ctx[i * 4..i * 4 + 4]);
-        out[i] = Val::from_u64(u32::from_le_bytes(le) as u64);
+/// Operation tag carried in the public inputs.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum OpenPubOp {
+    Shield,
+    Unshield,
+}
+
+impl OpenPubOp {
+    pub fn tag(self) -> u64 {
+        match self {
+            OpenPubOp::Shield => 0x5348_4c44, // "SHLD"
+            OpenPubOp::Unshield => 0x554e_5348, // "UNSH"
+        }
     }
-    out
 }
 
 pub struct PubOpenAir;
@@ -50,136 +59,97 @@ impl<F: PrimeCharacteristicRing> BaseAir<F> for PubOpenAir {
         WIDTH
     }
     fn num_periodic_columns(&self) -> usize {
-        2 * STATE_WIDTH
+        air_util::NUM_PERIODIC
     }
     fn periodic_columns(&self) -> Vec<Vec<F>> {
-        let mut cols = Vec::with_capacity(2 * STATE_WIDTH);
-        for k in 0..STATE_WIDTH {
-            let mut c = vec![F::ZERO; TRACE_ROWS];
-            for r in 0..NUM_ROUNDS {
-                c[r] = F::from_u64(ARK1[r][k]);
-            }
-            cols.push(c);
-        }
-        for k in 0..STATE_WIDTH {
-            let mut c = vec![F::ZERO; TRACE_ROWS];
-            for r in 0..NUM_ROUNDS {
-                c[r] = F::from_u64(ARK2[r][k]);
-            }
-            cols.push(c);
-        }
-        cols
+        air_util::periodic_columns()
     }
     fn num_public_values(&self) -> usize {
         N_PUBLIC
     }
 }
 
-#[inline]
-fn pow7<E: PrimeCharacteristicRing + Clone>(x: E) -> E {
-    let x2 = x.clone() * x.clone();
-    let x3 = x2 * x.clone();
-    let x6 = x3.clone() * x3;
-    x6 * x
-}
-
 impl<AB: AirBuilder> Air<AB> for PubOpenAir {
     fn eval(&self, builder: &mut AB) {
         let main = builder.main();
-        let cur = main.current_slice();
-        let next = main.next_slice();
-        let per = builder.periodic_values().to_vec();
-        let pis = builder.public_values().to_vec();
-        let cst = |c: u64| AB::Expr::from(AB::F::from_u64(c));
-        let ark1: Vec<AB::Expr> = (0..STATE_WIDTH).map(|k| per[k].into()).collect();
-        let ark2: Vec<AB::Expr> = (0..STATE_WIDTH).map(|k| per[STATE_WIDTH + k].into()).collect();
-
-        // first row: sponge init + value cell == PUBLIC value
-        {
-            let mut fr = builder.when_first_row();
-            fr.assert_eq(cur[0].into(), cst(CAPACITY_INIT));
-            for c in [1usize, 2, 3, 6, 7, 8, 9, 10, 11] {
-                fr.assert_zero(cur[c].into());
-            }
-            fr.assert_eq(cur[4].into(), pis[DIGEST].into()); // value is public
-        }
-
-        // transition (degree 7)
-        let cp7: Vec<AB::Expr> = (0..STATE_WIDTH).map(|i| pow7::<AB::Expr>(cur[i].into())).collect();
-        for i in 0..STATE_WIDTH {
-            let mut mds_cur = AB::Expr::ZERO;
-            let mut mds_s = AB::Expr::ZERO;
-            for j in 0..STATE_WIDTH {
-                mds_cur = mds_cur + cp7[j].clone() * cst(MDS[i][j]);
-                mds_s = mds_s + AB::Expr::from(cur[STATE_WIDTH + j]) * cst(MDS[i][j]);
-            }
-            builder
-                .when_transition()
-                .assert_zero(pow7::<AB::Expr>(cur[STATE_WIDTH + i].into()) - (mds_cur + ark1[i].clone()));
-            builder
-                .when_transition()
-                .assert_zero(AB::Expr::from(next[i]) - (mds_s + ark2[i].clone()));
-        }
-
-        // last row: digest == commitment
-        {
-            let mut lr = builder.when_last_row();
-            for k in 0..DIGEST {
-                lr.assert_eq(cur[4 + k].into(), pis[k].into());
-            }
-        }
+        let cur: Vec<AB::Expr> = main.current_slice().iter().map(|v| (*v).into()).collect();
+        let next: Vec<AB::Expr> = main.next_slice().iter().map(|v| (*v).into()).collect();
+        let per: Vec<AB::Expr> = builder.periodic_values().iter().map(|v| (*v).into()).collect();
+        let pis: Vec<AB::Expr> = builder.public_values().iter().map(|v| (*v).into()).collect();
+        air_util::eval_note_block(builder, &cur, &next, &per, 0, STATE_WIDTH, &pis[..DIGEST]);
+        builder.when_first_row().assert_eq(cur[4].clone(), pis[DIGEST].clone()); // value is public
     }
 }
 
+/// Context rule: a shield uses the sentinel, an unshield must name a real destination.
+fn context_ok(op: OpenPubOp, ctx: &[u8; 32]) -> bool {
+    match op {
+        OpenPubOp::Shield => *ctx == SHIELD_CONTEXT,
+        OpenPubOp::Unshield => *ctx != SHIELD_CONTEXT,
+    }
+}
+
+fn public_inputs(digest: &[Val; DIGEST], value: u64, op: OpenPubOp, ctx: &[u8; 32], chain_id: &[u8; 32]) -> Vec<Val> {
+    let mut pis = Vec::with_capacity(N_PUBLIC);
+    pis.extend_from_slice(digest);
+    pis.push(Val::from_u64(value));
+    pis.push(Val::from_u64(op.tag()));
+    pis.extend_from_slice(&air_util::pack32(ctx));
+    pis.extend_from_slice(&air_util::pack32(chain_id));
+    pis
+}
+
 #[cfg(feature = "prover")]
-fn build_trace(value: u64, blinding: u64, ctx: &[u8; 32]) -> (RowMajorMatrix<Val>, Vec<Val>) {
-    let mut state = rescue::init_state(value, blinding);
+fn build_trace(value: u64, blinding: &[u64; 4], op: OpenPubOp, ctx: &[u8; 32], chain_id: &[u8; 32]) -> (RowMajorMatrix<Val>, Vec<Val>) {
     let mut cols = vec![Val::ZERO; TRACE_ROWS * WIDTH];
-    for r in 0..NUM_ROUNDS {
-        for c in 0..STATE_WIDTH {
-            cols[r * WIDTH + c] = state[c];
-        }
-        let s = rescue::round_intermediate(&mut state, r);
-        for c in 0..STATE_WIDTH {
-            cols[r * WIDTH + STATE_WIDTH + c] = s[c];
-        }
-    }
-    for c in 0..STATE_WIDTH {
-        cols[NUM_ROUNDS * WIDTH + c] = state[c];
-    }
-    let mut pis = vec![state[4], state[5], state[6], state[7], Val::from_u64(value)];
-    pis.extend_from_slice(&pack_ctx(ctx));
-    (RowMajorMatrix::new(cols, WIDTH), pis)
+    let d = air_util::fill_note_block(&mut cols, WIDTH, 0, STATE_WIDTH, value, blinding);
+    (RowMajorMatrix::new(cols, WIDTH), public_inputs(&d, value, op, ctx, chain_id))
 }
 
-/// Prove a public-value opening bound to `context`. Returns (commitment32, proof).
+/// Prove a public-value opening for `op`, bound to `context` and `chain_id`.
+/// Returns None if `value >= 2^62` or the context does not fit the op.
 #[cfg(feature = "prover")]
-pub fn prove_open_pub(value: u64, blinding: u64, ctx: &[u8; 32]) -> ([u8; 32], Vec<u8>) {
-    let config = zk_config();
-    let (trace, pis) = build_trace(value, blinding, ctx);
-    let proof = prove(&config, &PubOpenAir, trace, &pis);
-    let mut c = [0u8; 32];
-    for k in 0..DIGEST {
-        c[k * 8..k * 8 + 8].copy_from_slice(&pis[k].as_canonical_u64().to_le_bytes());
+pub fn prove_open_pub(
+    value: u64,
+    blinding: &[u64; 4],
+    op: OpenPubOp,
+    ctx: &[u8; 32],
+    chain_id: &[u8; 32],
+) -> Option<([u8; 32], Vec<u8>)> {
+    if value >= VALUE_BOUND || !context_ok(op, ctx) {
+        return None;
     }
-    (c, postcard::to_allocvec(&proof).expect("ser"))
+    let config = zk_config();
+    let (trace, pis) = build_trace(value, blinding, op, ctx, chain_id);
+    let proof = prove(&config, &PubOpenAir, trace, &pis);
+    let d = [pis[0], pis[1], pis[2], pis[3]];
+    Some((air_util::digest_bytes(&d), postcard::to_allocvec(&proof).ok()?))
 }
 
-/// Verify a public-value opening: commitment opens to the PUBLIC value, bound to `context`.
-pub fn verify_open_pub(commitment: &[u8; 32], value: u64, ctx: &[u8; 32], proof_bytes: &[u8]) -> bool {
-    let config = zk_config_verify();
-    let proof = match postcard::from_bytes(proof_bytes) {
+/// Verify a public-value opening: commitment opens to the PUBLIC value, for operation `op`, bound
+/// to `context` and `chain_id`.
+pub fn verify_open_pub(
+    commitment: &[u8; 32],
+    value: u64,
+    op: OpenPubOp,
+    ctx: &[u8; 32],
+    chain_id: &[u8; 32],
+    proof_bytes: &[u8],
+) -> bool {
+    if value >= VALUE_BOUND || !context_ok(op, ctx) {
+        return false;
+    }
+    let digest = match air_util::decode_commitment(commitment) {
+        Some(d) => d,
+        None => return false,
+    };
+    let proof: p3_uni_stark::Proof<crate::config::ZkConfig> = match postcard::from_bytes(proof_bytes) {
         Ok(p) => p,
         Err(_) => return false,
     };
-    let mut pis: Vec<Val> = (0..DIGEST)
-        .map(|k| {
-            let mut le = [0u8; 8];
-            le.copy_from_slice(&commitment[k * 8..k * 8 + 8]);
-            Val::from_u64(u64::from_le_bytes(le))
-        })
-        .collect();
-    pis.push(Val::from_u64(value));
-    pis.extend_from_slice(&pack_ctx(ctx));
-    verify(&config, &PubOpenAir, &proof, &pis).is_ok()
+    if proof.degree_bits != EXPECTED_DEGREE_BITS {
+        return false;
+    }
+    let pis = public_inputs(&digest, value, op, ctx, chain_id);
+    verify(&zk_config_verify(), &PubOpenAir, &proof, &pis).is_ok()
 }

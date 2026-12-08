@@ -1,14 +1,14 @@
-//! Native Rescue-Prime (Rp64_256) over Plonky3's Goldilocks, bit-compatible with the live chain.
+//! Native Rescue-Prime (Rp64_256) over Plonky3's Goldilocks, matching Winterfell's Rp64_256 permutation.
 //!
-//! The live chain commits notes as `C = Rescue(value, blinding)` using Winterfell's Rp64_256. To
-//! reuse those commitments on the Plonky3 stack, this reproduces the exact permutation (same MDS,
-//! ARK schedule, S-box exponents, sponge init) over `p3_goldilocks::Goldilocks`. A cross-check test
-//! asserts the digest equals Winterfell's `hash_elements`.
+//! Notes are committed as `C = Rescue(value, b0, b1, b2, b3)` with Winterfell's Rp64_256 permutation
+//! (same MDS, ARK schedule, S-box exponents, sponge init) over `p3_goldilocks::Goldilocks`. The
+//! blinding is 4 field elements (about 256 bits); hiding is computational. A cross-check test asserts
+//! the digest equals Winterfell's `hash_elements` on the same 5 elements.
 
 use p3_field::{PrimeCharacteristicRing, PrimeField64};
 use p3_goldilocks::Goldilocks;
 
-use crate::constants::{ARK1, ARK2, CAPACITY_INIT, INV_ALPHA, MDS, NUM_ROUNDS, STATE_WIDTH};
+use crate::constants::{ARK1, ARK2, INV_ALPHA, MDS, NUM_ROUNDS, STATE_WIDTH};
 
 #[inline]
 fn fe(x: u64) -> Goldilocks {
@@ -65,18 +65,28 @@ pub fn round_intermediate(state: &mut [Goldilocks; STATE_WIDTH], r: usize) -> [G
     s
 }
 
-/// Sponge init matching Winterfell `hash_elements([value, blinding])`:
-/// capacity cell 0 = element count (2), value at rate cell 4, blinding at rate cell 5, rest zero.
-pub fn init_state(value: u64, blinding: u64) -> [Goldilocks; STATE_WIDTH] {
+/// Number of blinding elements in a note commitment (4 x 64 bits, about 256 bits).
+pub const BLINDING_ELEMS: usize = 4;
+/// Sponge capacity cell 0 for a note: the element count (value + 4 blinding elements = 5), as in
+/// Winterfell `hash_elements` for a 5-element input.
+pub const NOTE_CAPACITY_INIT: u64 = 1 + BLINDING_ELEMS as u64;
+/// State cells that are zero at sponge init for a note (capacity 1..4, unused rate cells 9..12).
+pub const NOTE_ZERO_CELLS: [usize; 6] = [1, 2, 3, 9, 10, 11];
+
+/// Sponge init matching Winterfell `hash_elements([value, b0, b1, b2, b3])`: capacity cell 0 =
+/// element count (5), value at rate cell 4, blinding at rate cells 5..9, rest zero.
+pub fn init_state(value: u64, blinding: &[u64; BLINDING_ELEMS]) -> [Goldilocks; STATE_WIDTH] {
     let mut s = [Goldilocks::ZERO; STATE_WIDTH];
-    s[0] = fe(CAPACITY_INIT);
+    s[0] = fe(NOTE_CAPACITY_INIT);
     s[4] = fe(value);
-    s[5] = fe(blinding);
+    for (k, b) in blinding.iter().enumerate() {
+        s[5 + k] = fe(*b);
+    }
     s
 }
 
-/// The 4-element Rescue digest (state cells 4..8 after the permutation).
-pub fn hash2(value: u64, blinding: u64) -> [Goldilocks; 4] {
+/// The 4-element Rescue note digest (state cells 4..8 after the permutation).
+pub fn hash_note(value: u64, blinding: &[u64; BLINDING_ELEMS]) -> [Goldilocks; 4] {
     let mut s = init_state(value, blinding);
     for r in 0..NUM_ROUNDS {
         apply_round(&mut s, r);
@@ -84,12 +94,30 @@ pub fn hash2(value: u64, blinding: u64) -> [Goldilocks; 4] {
     [s[4], s[5], s[6], s[7]]
 }
 
-/// The 32-byte commitment (4 x u64 little-endian), matching the live chain's encoding.
-pub fn commit_bytes(value: u64, blinding: u64) -> [u8; 32] {
-    let d = hash2(value, blinding);
+/// The 32-byte note commitment (4 x u64 little-endian, canonical).
+pub fn commit_bytes(value: u64, blinding: &[u64; BLINDING_ELEMS]) -> [u8; 32] {
+    let d = hash_note(value, blinding);
     let mut b = [0u8; 32];
     for k in 0..4 {
         b[k * 8..k * 8 + 8].copy_from_slice(&d[k].as_canonical_u64().to_le_bytes());
     }
     b
+}
+
+/// Draw a fresh 4-element blinding (each element canonical, < p) from OS entropy.
+#[cfg(feature = "prover")]
+pub fn random_blinding() -> [u64; BLINDING_ELEMS] {
+    let mut out = [0u64; BLINDING_ELEMS];
+    for o in out.iter_mut() {
+        loop {
+            let mut b = [0u8; 8];
+            getrandom::fill(&mut b).expect("os entropy");
+            let x = u64::from_le_bytes(b);
+            if x < crate::config::GOLDILOCKS_P {
+                *o = x;
+                break;
+            }
+        }
+    }
+    out
 }

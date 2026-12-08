@@ -1,10 +1,10 @@
-//! Zero-knowledge commitment opening to a PUBLIC value — the shield/unshield bridge unit.
+//! Zero-knowledge commitment opening to a PUBLIC value, the shield/unshield bridge unit.
 //!
 //! Proves `C = Rescue(value, blinding)` for a PUBLIC commitment `C` and a PUBLIC `value`, with
 //! the `blinding` SECRET and statistically hidden. This is the on/off-ramp counterpart to
 //! [`crate::zk_commit`] (which keeps the value hidden): here the value is revealed on purpose
 //! (it equals the plaintext UTXO amount being shielded or unshielded), so the chain can enforce
-//! no inflation — exactly `value` burned equals `value` minted — while the note's blinding, and
+//! no inflation, exactly `value` burned equals `value` minted, while the note's blinding, and
 //! therefore the note's future unlinkability, stays secret.
 //!
 //! Mechanically it is [`crate::zk_commit`] with one extra boundary: the value cell at row 0 is
@@ -45,7 +45,7 @@ pub struct ZkOpenPublicInputs {
     pub commitment: [BaseElement; DIGEST_SIZE],
     pub value: BaseElement,
     /// AUDIT FIX (2026-06-29): a 32-byte context bound into the proof via Fiat-Shamir (it is in
-    /// `to_elements`, so it seeds the verifier's random coin — a proof is INVALID for any other
+    /// `to_elements`, so it seeds the verifier's random coin, a proof is INVALID for any other
     /// context). unshield_v3 sets this to the destination address, so a relayer or mempool
     /// front-runner cannot re-point a captured (commitment, value, proof) to their own address.
     /// shield_v3 sets a fixed domain sentinel. Packed as 8 × u32 (4 bytes each) → injective over
@@ -66,7 +66,7 @@ pub fn pack_context(bytes: &[u8; 32]) -> [BaseElement; 8] {
 }
 
 /// Domain sentinel for shield_v3 contexts (distinguishes a shield opening proof from an unshield
-/// opening proof, and is never a valid destination — unshield rejects an all-zero destination).
+/// opening proof, and is never a valid destination, unshield rejects an all-zero destination).
 pub const SHIELD_CONTEXT: [u8; 32] = [0u8; 32];
 
 impl ToElements<BaseElement> for ZkOpenPublicInputs {
@@ -266,7 +266,7 @@ pub fn prove_zk_open(
     (c, proof.to_bytes())
 }
 
-/// Prover convenience returning the 32-byte commitment (4×u64-LE) + proof — no winterfell types
+/// Prover convenience returning the 32-byte commitment (4×u64-LE) + proof, no winterfell types
 /// leak to CLI / browser-wasm callers. `context` binds the proof (unshield: the dest; shield:
 /// `SHIELD_CONTEXT`).
 #[cfg(feature = "prover")]
