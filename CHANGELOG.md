@@ -8,6 +8,8 @@ commitments made with 0.1.x do not verify under 0.2.0, and the reverse.
 - Trace padding: every trace is padded to 128 rows (Rescue on rows 0 to 7, padding rows
   unconstrained, constraints gated by periodic selectors). `degree_bits` of an honest proof is 8.
 - FRI queries: 56 (one named constant, `config::NUM_QUERIES`).
+- Soundness: `tests/security_level.rs` recomputes the proven level (about 96 bits, classical,
+  16 of them grinding) with the Plonky3 0.6.1 calculator; the earlier "about 100 bits" note is corrected.
 - Verifier input validation: each verifier rejects any proof whose `degree_bits` differs from the
   pinned value, and any commitment limb that is not a canonical field element.
 - `verify_open_pub` rejects a public value at or above 2^62.

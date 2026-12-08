@@ -248,8 +248,7 @@ impl Prover for RangeProver {
 
 // ───────────────────────── public API ─────────────────────────
 
-/// STARK security: 96-bit conjectured. Blake3, 62-degree extension off (base field is large),
-/// 8x blowup, 27 queries, grinding 16. Deterministic across prover/verifier.
+/// STARK options: Blake3, cubic extension, 8x blowup, 42 queries, grinding 20 (see below).
 pub(crate) fn proof_options() -> ProofOptions {
     // Cubic extension over the 64-bit Goldilocks base → OOD/DEEP challenges live in a
     // ~192-bit field, lifting conjectured security past 96 bits. 42 queries @ 8x blowup +

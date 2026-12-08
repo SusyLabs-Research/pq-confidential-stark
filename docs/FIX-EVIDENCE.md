@@ -70,7 +70,6 @@ machine load. Across the three runs the distinguisher accuracy was 0.514, 0.500 
 - Any runtime or network integration: this repository holds the cryptography only.
 - In-runtime (wasm) verify time, browser proving time and runtime size: not measured for this
   release.
-- The soundness level of the FRI configuration (56 queries at rate 1/8 with 16 bits of query
-  proof of work, noted in `plonky3/src/config.rs` as targeting about 100 bits) was not recomputed
-  here.
+- A post-quantum soundness level. The classical proven level (about 96 bits, 16 of them grinding)
+  is recomputed by `tests/security_level.rs` with the Plonky3 0.6.1 calculator.
 - A formal zero-knowledge proof: none exists for this construction.

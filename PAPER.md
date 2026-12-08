@@ -90,8 +90,9 @@ the FRI low-degree test, and uses a conjectured-security target of at least 96 b
 releases of its crates) with its hiding FRI polynomial-commitment scheme, a quadratic extension of the
 base field for the challenges, and the Poseidon2 permutation for the Merkle commitments and the
 Fiat-Shamir challenger. Its FRI configuration is 56 queries at a blowup factor of eight with 16 bits of
-query proof of work. The configuration file records this as targeting about 100 bits of soundness; we have
-not recomputed that figure for this revision and list it as unverified in Section 8.
+query proof of work. The proven (list-decoding) soundness level computed for the three circuits by the
+security calculator of Plonky3 0.6.1 is about 96 bits, classical, of which 16 bits are grinding work
+(tests/security_level.rs); a post-quantum level is not stated (Section 8).
 
 **Field and hash.** The base field is the Goldilocks prime field with modulus p = 2^64 minus 2^32 plus 1.
 The in-circuit hash is Rescue-Prime (the Rp64_256 instance), a sponge with a state of twelve field
@@ -162,6 +163,10 @@ public inputs also carry an operation tag and a chain identifier (Section 3.6).
 
 ### 3.4 The transfer circuit
 
+This subsection describes the transfer circuit of version 1 (the masking path). The version 2 layout, which
+replaces the difference columns and the doubling accumulator, is given at the end of the subsection and in
+Section 3.6.
+
 The two-input two-output transfer proves, in one proof and in zero knowledge, that each input and output
 commitment opens, that the inputs balance the outputs plus a public fee, and that each output value lies in
 range. Each of the four note blocks runs the Rescue opening described above. A constant column carries the
@@ -176,7 +181,7 @@ The public inputs of the transfer are the input commitments, the output commitme
 amounts never appear. The four note circuits and the range gadgets are bound to those commitments, so a
 proof commits to a specific set of inputs, outputs, and fee.
 
-In version 2 of the current path the input values are range-checked in the circuit as well as the output
+In version 2 the held value is read directly from the absorbed cell, with no difference column; the input values are range-checked in the circuit as well as the output
 values, the range gadget is a direct decomposition into 62 bit columns, the public inputs include a chain
 identifier, and the verifier rejects a transfer that names the same input commitment twice.
 
@@ -200,7 +205,8 @@ live this section describes a design property, not a deployed one.
 The current construction (`plonky3/` in the repository, crate release 0.2.0) implements the three circuits
 on Plonky3 with its hiding FRI polynomial-commitment scheme. Each row carries the twelve Rescue state cells
 and twelve intermediate cells, so that a round is two degree-seven constraints with the round constants
-added rather than nested inside a power. Every trace has 128 rows. The Rescue computation occupies rows 0 to 7
+added rather than nested inside a power; each round constraint is multiplied by a periodic round selector,
+so the symbolic constraint degree is eight, within the blowup factor of eight. Every trace has 128 rows. The Rescue computation occupies rows 0 to 7
 and the digest is read on row 7; the remaining rows are padding that the Rescue block does not constrain, and
 the round and digest constraints are gated to their rows by periodic selectors. The hiding scheme
 interleaves one random row per trace row, so the committed domain has 256 points and an honest proof
@@ -227,7 +233,7 @@ section specifies the protocol; its status on the QBC network is given in the st
 Appendix B.
 
 **Shield.** A holder burns a plaintext output of value V and mints a note. The operation is authorised by a
-post-quantum lattice signature (Dilithium at NIST Level 5) over a message that binds the spent output, the
+post-quantum lattice signature (ML-DSA-87, FIPS 204, the standardised form of Dilithium at NIST Level 5) over a message that binds the spent output, the
 minted commitment, and V. The minted commitment is proven, by the public-value opening with the shield
 operation tag and context, to open to exactly V, so no value is created on the way in.
 
@@ -294,6 +300,11 @@ breaks the margin does not build. It is also a test, `plonky3/tests/hiding_margi
 query count, the opened rows and the committed domain size from real proofs of all three circuits and
 asserts the same margin.
 
+The count covers the openings of the committed trace columns. It does not count the openings of the
+quotient chunks and of the random codewords, whose randomness is separate from the trace's; whether those
+openings, taken together with the trace openings, can reveal more about a trace column than the count
+allows is part of the formal argument that Section 8 lists as open.
+
 The scheme also appends four random codewords to every committed matrix and salts the Merkle leaves, and
 the prover draws this randomness from a ChaCha20 generator seeded with two independent 256-bit values from
 the operating system. The note commitment uses a four-element blinding of about 256 bits, so the commitment
@@ -356,7 +367,7 @@ remains the principal open problem.
 The transfer outputs are committed in the proof, so a transfer cannot be redirected. The unshield destination
 is bound by the Fiat-Shamir context, so a captured unshield proof cannot be re-pointed by a relayer or a
 mempool observer. In version 2 the operation tag and the chain identifier are bound in the same way. The
-shield is authorised by a Dilithium signature over the spent output, the commitment, and the value. Replay
+shield is authorised by an ML-DSA-87 signature over the spent output, the commitment, and the value. Replay
 is prevented by the spent set: a re-submitted transfer fails because its inputs are no longer unspent.
 
 Spending a note is authorised by knowledge of its opening, as stated in Section 4. That authority is not
@@ -423,8 +434,9 @@ window. A property change in a consensus host function is a node-software change
 We report sizes for both constructions, since they differ.
 
 For version 2 of the natively zero-knowledge path the figures are measured natively, in a single run of a
-release build (docs/FIX-EVIDENCE.md). The transfer proof is about 506,800 bytes and verifies in 9.8
-milliseconds. The opening proof is about 322,000 bytes and verifies in 6.2 milliseconds. The public-value
+release build (docs/FIX-EVIDENCE.md). The transfer proof is about 506,800 bytes and verifies in about
+10 milliseconds (9.8 to 10.9 over three runs). The opening proof is about 322,000 bytes and verifies in
+about 6 milliseconds (6.2 to 6.6 over three runs). The public-value
 opening proof is about 322,000 bytes, and its verification was not timed. These proofs are large, and
 proving costs rise with them, because the traces have 128 rows and the configuration uses 56 queries.
 
@@ -457,8 +469,13 @@ recipient exclusive control of a note created for them. The owner key that would
 The construction hides amounts. It does not hide which notes a transfer spends and creates: the input and
 output commitments are public inputs of the transfer.
 
-The soundness level of the version 2 FRI configuration is a target recorded in the configuration file and
-was not recomputed for this revision. The version 2 proofs are several hundred kilobytes, and their fit
+The soundness level of the version 2 FRI configuration is about 96 bits proven (list decoding), as computed
+by the security calculator of Plonky3 0.6.1 for the three circuits. It is a classical figure: 16 of the 96
+bits are grinding work rather than statistical soundness, the calculator omits the initial batching term of
+the committed columns (which would lower it by a few bits), and no post-quantum level (quantum random-oracle
+Fiat-Shamir, quantum collision search on the hash) is stated. Notes made under version 1 are not valid under
+version 2: the blinding is four field elements and the statements carry new domain tags, so the note format
+is not forward compatible. The version 2 proofs are several hundred kilobytes, and their fit
 within a runtime's limits is not established here. All reviews to date were internal; no independent review
 or third-party audit exists.
 
@@ -638,8 +655,8 @@ the security parameter: statistically for Track II, and computationally modulo o
 for Track I.
 
 **The transcript object.** So that the simulator's obligations are explicit, a proof consists of: the trace
-Merkle root; the out-of-domain evaluation frame at the challenge point and its shift, over the cubic
-extension field; the constraint-composition commitment; the DEEP quotient data; the FRI commit-phase roots;
+Merkle root; the out-of-domain evaluation frame at the challenge point and its shift, over the challenge
+extension field (cubic on the masking path, quadratic on the version 2 path); the constraint-composition commitment; the DEEP quotient data; the FRI commit-phase roots;
 the FRI query-phase answers with their Merkle authentication paths; and the grinding nonce. Fiat-Shamir
 derives every challenge (the out-of-domain point, the constraint-batching coefficients, the FRI folding
 challenges, the query positions, the grinding) from these commitments through the oracle. The simulator must
@@ -753,14 +770,15 @@ docs/FIX-EVIDENCE.md.
 - The verifiers reject every `degree_bits` value tried other than 8, every non-canonical commitment limb
   tried, and a public value at or above two to the sixty-second power, without panicking.
 - A valid transfer proof was rejected under each of 531 altered statements, and 22,835 adversarial
-  verifications produced no panic.
+  verifications (run 1) produced no panic.
 - The hiding margin of Section 5.2 holds for all three circuits, read from real proofs, and the leakage
   distinguisher is at chance (accuracy 0.514, 0.500 and 0.542 over three runs; positive control 1.000).
 - The verifier library builds for the wasm32 target without the standard library.
 
 The low-degree layout is the one described in Section 3.6: one intermediate S-box-output column per state
-cell, so each round is two degree-seven constraints with the constants added rather than nested, which
-keeps the constraint degree at seven and the FRI blowup factor at eight.
+cell, so each round is two degree-seven constraints with the constants added rather than nested. Each is
+multiplied by the periodic round selector, so the symbolic constraint degree is eight, and the FRI blowup
+factor of eight suffices.
 
 The following were reported for version 1 and are not established for version 2: a browser prover and its
 proving time, browser-prove to native-verify interoperability (the interoperability test in the repository

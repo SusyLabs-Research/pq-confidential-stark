@@ -5,7 +5,7 @@
 //   opened values      = queries x rows-per-query + OOD points x challenge-field degree (base-field coordinates)
 //   rows-per-query     = 2 when the AIR uses next-row openings (counted conservatively), else 1
 //   OOD points         = 1 (zeta) + 1 if trace_next is opened (zeta * g)
-// Fails if random rows <= opened points + MIN_HIDING_MARGIN.
+// Fails if random rows - opened points < MIN_HIDING_MARGIN.
 mod common_ids;
 use common_ids::*;
 use qbc_pq_confidential_p3::config::{self, ZkConfig};

@@ -4,7 +4,7 @@
 //! randomness). The prover config (behind the `prover` feature) seeds a CSPRNG (ChaCha20) from
 //! full 256-bit OS entropy so each proof gets fresh salts and random codewords.
 //!
-//! AUDIT FIX (F4, reviewer finding): the hiding RNG was `SmallRng` (a non-cryptographic xoshiro
+//! Hiding randomness (changed in 0.2.0): the hiding RNG was `SmallRng` (a non-cryptographic xoshiro
 //! generator) seeded from a single 64-bit value. That throttled the salt / random-codeword entropy
 //! to 64 bits and voided the "hiding is inherited from the proving system" claim. We now use
 //! `ChaCha20Rng` (a CSPRNG) and seed the two generators with two INDEPENDENT 256-bit draws from the
@@ -29,8 +29,19 @@ pub type Val = Goldilocks;
 pub const GOLDILOCKS_P: u64 = 0xFFFF_FFFF_0000_0001;
 
 /// FRI query count: the single named constant used by the FRI config and the hiding margin test.
-/// 56 queries at rate 1/8 (log_blowup 3) with 16-bit query PoW targets about 100 bits proven.
+/// 56 queries at rate 1/8 (log_blowup 3) with 16-bit query proof of work. The proven (list-decoding)
+/// soundness level computed by the p3-uni-stark 0.6.1 security calculator for the three AIRs is
+/// 96 bits, classical, of which 16 bits are grinding work; `tests/security_level.rs` recomputes it.
+/// No post-quantum level is stated.
 pub const NUM_QUERIES: usize = 56;
+/// Bits of proof of work ground once before the FRI queries are sampled.
+pub const QUERY_POW_BITS: usize = 16;
+/// Bits of proof of work per FRI commit round.
+pub const COMMIT_POW_BITS: usize = 0;
+/// log2 of the largest FRI folding arity.
+pub const MAX_LOG_ARITY: usize = 1;
+/// log2 of the length of the final FRI polynomial.
+pub const LOG_FINAL_POLY_LEN: usize = 0;
 /// log2 of the FRI blowup factor.
 pub const LOG_BLOWUP: usize = 3;
 /// Random codewords appended by `HidingFriPcs` to every committed matrix.
@@ -92,11 +103,11 @@ pub type ZkConfig = StarkConfig<MyPcs, Challenge, Challenger>;
 fn fri_params(challenge_mmcs: ChallengeMmcs) -> FriParameters<ChallengeMmcs> {
     FriParameters {
         log_blowup: LOG_BLOWUP,
-        log_final_poly_len: 0,
-        max_log_arity: 1,
+        log_final_poly_len: LOG_FINAL_POLY_LEN,
+        max_log_arity: MAX_LOG_ARITY,
         num_queries: NUM_QUERIES,
-        commit_proof_of_work_bits: 0,
-        query_proof_of_work_bits: 16,
+        commit_proof_of_work_bits: COMMIT_POW_BITS,
+        query_proof_of_work_bits: QUERY_POW_BITS,
         mmcs: challenge_mmcs,
     }
 }
@@ -122,7 +133,7 @@ pub fn zk_config_verify() -> ZkConfig {
 /// Prover config (std): two INDEPENDENT 256-bit OS-entropy seeds drive the salts / random
 /// codewords (hiding). ChaCha20 is a CSPRNG, so the masked rows and random codewords are
 /// computationally indistinguishable from uniform, the hiding is full-strength, not throttled
-/// through a 64-bit seed as before (AUDIT FIX F4).
+/// through a 64-bit seed as before (changed in 0.2.0).
 #[cfg(feature = "prover")]
 pub fn zk_config() -> ZkConfig {
     let mut seed_mmcs = [0u8; 32];

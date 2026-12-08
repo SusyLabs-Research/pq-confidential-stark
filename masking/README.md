@@ -11,7 +11,7 @@ that do not depend on the discrete-log assumption:
 
 - **Amount privacy**: Pedersen commitments are *information-theoretically* hiding, so amounts
   stay hidden forever, even against a quantum computer.
-- **Authorization**: every move is gated by CRYSTALS-Dilithium5 (ML-DSA-87, NIST Level 5).
+- **Authorisation**: every move is gated by CRYSTALS-Dilithium5 (ML-DSA-87, NIST Level 5).
 
 But its **soundness** (the no-inflation guarantee) rests on the discrete-log assumption, which
 a large quantum computer breaks. This crate replaces that soundness layer with a **Winterfell
