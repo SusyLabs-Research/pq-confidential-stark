@@ -3,8 +3,8 @@ title: "Post-Quantum Confidential Transactions with In-Runtime STARK Verificatio
 slug: "pq-confidential-stark"
 authors: "Ash Brown, SusyLabs Research"
 date: "2026-06-29"
-revised: "2026-12-09"
-version: "2.0.1 (preprint, for peer review)"
+revised: "2026-12-10"
+version: "2.0.2 (preprint, for peer review)"
 status: "preprint"
 ---
 
@@ -738,8 +738,8 @@ verification time, the growth of the compressed runtime, and any runtime integra
 version 1 figures for these rather than restate them.
 
 Version 1 of this paper made claims about amount hiding on this path that are withdrawn; hiding is
-supported by the evidence of Section 5.2 and is not formally proven. Version 1 of this paper also made a
-statement about who can spend a note; it is withdrawn, and spend authority is as stated in Section 4. The confidential calls on the QBC network are being
+supported by the evidence of Section 5.2 and is not formally proven. Other statements in version 1
+that went beyond the evidence are also withdrawn; this version states the properties that hold. The confidential calls on the QBC network are being
 upgraded; the upgrade uses this revision together with the owner key of docs/SPEND-AUTHORITY.md, and the
 network should not be relied on for the properties described here until that upgrade is live.
 
