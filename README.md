@@ -93,6 +93,11 @@ Excluded (not required to review the cryptography, and out of scope): the Layer-
 pallets, and consensus; the on/off-ramp and relay integration; the AI and virtual-machine layers;
 all deployment, infrastructure, and key material.
 
+## Contact and peer review
+
+Reviews, questions and findings: research@susylabs.com (SusyLabs Research). For anything
+security-sensitive, please write there rather than opening a public issue.
+
 ## Licence
 
 MIT (`LICENSE`).
