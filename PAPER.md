@@ -3,8 +3,8 @@ title: "Post-Quantum Confidential Transactions with In-Runtime STARK Verificatio
 slug: "pq-confidential-stark"
 authors: "Ash Brown, SusyLabs Research"
 date: "2026-06-29"
-revised: "2026-12-08"
-version: "2.0.0 (preprint, for peer review)"
+revised: "2026-12-09"
+version: "2.0.1 (preprint, for peer review)"
 status: "preprint"
 ---
 
@@ -83,7 +83,7 @@ the plaintext UTXO layer.
 **STARKs.** A Scalable Transparent Argument of Knowledge proves that an execution trace satisfies a set
 of algebraic constraints. The only cryptographic assumption is that the underlying hash is collision
 resistant, so there is no trusted setup and no number-theoretic hardness to be broken by Shor. The prior
-construction builds on Winterfell, an audited Rust STARK library, with the Blake3 hash for Fiat-Shamir and
+construction builds on Winterfell, a Rust STARK library, with the Blake3 hash for Fiat-Shamir and
 the FRI low-degree test, and uses a conjectured-security target of at least 96 bits, reached over the
 64-bit base field by a cubic field extension. The current construction builds on Plonky3 (the 0.6.1
 releases of its crates) with its hiding FRI polynomial-commitment scheme, a quadratic extension of the
@@ -738,7 +738,8 @@ verification time, the growth of the compressed runtime, and any runtime integra
 version 1 figures for these rather than restate them.
 
 Version 1 of this paper made claims about amount hiding on this path that are withdrawn; hiding is
-supported by the evidence of Section 5.2 and is not formally proven. The confidential calls on the QBC network are being
+supported by the evidence of Section 5.2 and is not formally proven. Version 1 of this paper also made a
+statement about who can spend a note; it is withdrawn, and spend authority is as stated in Section 4. The confidential calls on the QBC network are being
 upgraded; the upgrade uses this revision together with the owner key of docs/SPEND-AUTHORITY.md, and the
 network should not be relied on for the properties described here until that upgrade is live.
 

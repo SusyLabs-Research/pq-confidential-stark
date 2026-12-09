@@ -1,5 +1,12 @@
 # Changelog
 
+## Paper 2.0.1 (9 December 2026), text only
+
+- Appendix A.8: version 1's statement about who can spend a note is withdrawn, alongside the hiding claim.
+- Section 2: Winterfell is described without an audit claim.
+
+No code change.
+
 ## 0.2.0 (8 December 2026), plonky3 crate `qbc-pq-confidential-p3`
 
 BREAKING: the proof format, the public inputs and the note commitment all change. Proofs and
