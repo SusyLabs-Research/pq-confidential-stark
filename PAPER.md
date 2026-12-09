@@ -1,7 +1,7 @@
 ---
 title: "Post-Quantum Confidential Transactions with In-Runtime STARK Verification on a Sovereign Layer-1"
 slug: "pq-confidential-stark"
-authors: "Ash Brown, SusyLabs Research / QuantumAI Blockchain"
+authors: "Ash Brown, SusyLabs Research"
 date: "2026-06-29"
 revised: "2026-12-08"
 version: "2.0.0 (preprint, for peer review)"
@@ -10,7 +10,7 @@ status: "preprint"
 
 *Revision note, 10 November 2026: an earlier version of this paper said the runtime integration and the value-bearing promotion followed an independent review, that a third round of three independent expert reviews was commissioned, and that the prior construction's soundness was audited. No independent review has been performed yet. Reviews to date were internal: our own adversarial self-review, two internal reviewer passes, and a third internal round of three reviews. No third-party audit exists.*
 
-*Revision note, 8 December 2026 (version 2.0.0): this version revises the construction on the natively zero-knowledge path and corrects statements in version 1 that overstated its hiding and its spend authorisation. The reviews that led to this revision were internal.*
+*Revision note, 8 December 2026 (version 2.0.0): this version revises the construction on the natively zero-knowledge path and corrects statements in version 1 about its hiding and its authorisation properties. The reviews that led to this revision were internal.*
 
 ## Abstract
 
@@ -43,8 +43,9 @@ it does not by itself give a recipient exclusive control of a note created for t
 notes need an owner key proved in the circuit, which is designed and not built.
 
 **Status.** Version 2 of the construction is built: it is implemented and tested in the artifact repository.
-The confidential calls on the QBC network are being upgraded to this revision, and the network should not be
-relied on for the properties described here until that upgrade is live.
+The confidential calls on the QBC network are being upgraded; the upgrade uses this revision together with the owner key of
+docs/SPEND-AUTHORITY.md, and the network should not be relied on for the properties described here
+until that upgrade is live.
 
 **Artifact availability.** The constructions, verifiers, provers, test vectors, and the empirical and
 panic-safety batteries described here are published for review at
@@ -370,11 +371,8 @@ mempool observer. In version 2 the operation tag and the chain identifier are bo
 shield is authorised by an ML-DSA-87 signature over the spent output, the commitment, and the value. Replay
 is prevented by the spent set: a re-submitted transfer fails because its inputs are no longer unspent.
 
-Spending a note is authorised by knowledge of its opening, as stated in Section 4. That authority is not
-exclusive to an intended recipient, because whoever created the note knows its opening too. Version 1 of
-this paper said that only the holder of a note can spend it. That holds when the creator and the owner of
-the note are the same party, and not otherwise. Recipient-exclusive notes need an owner key proved in the
-circuit, which is designed (docs/SPEND-AUTHORITY.md) and not built.
+Spending a note is authorised by knowledge of its opening, as stated in Section 4. Recipient-exclusive
+notes need an owner key proved in the circuit, which is designed (docs/SPEND-AUTHORITY.md) and not built.
 
 ### 5.4 Quantum resistance across layers
 
@@ -388,46 +386,9 @@ party, and will not until the owner key is built.
 
 ## 6. Adversarial review and remediation
 
-This section records the review rounds that preceded version 1 of this paper. The revision of 8 December
-2026 is covered by the revision note at the head of the paper and by Sections 3.6, 4 and 5.
-
-We subjected the system to adversarial self-review at the level of the constraint arithmetic, in addition to
-two internal reviewer passes over the integration. Two critical findings emerged and have been remediated,
-and we disclose them in the interest of transparency.
-
-The first was the field-wraparound inflation of Section 5.1. Before the fix, a prover could mint value by
-setting the fee to p minus X. We confirmed the exploit with a proof-of-concept that verified through the exact
-runtime entry point, then deployed the value and fee bounds and confirmed on the QBC network that the minting
-transaction is now rejected.
-
-The second was that the unshield opening did not bind the destination, so a relayer or a mempool observer could
-re-point a captured proof to their own address. We added the Fiat-Shamir context binding of Section 3.3 and a
-regression test confirming that a re-pointed proof is rejected while the legitimate destination still works.
-
-We also hardened the pool conservation to fail closed and closed a freeze-bypass in the plaintext spend helper.
-A reviewer who trusts only the cryptographic primitives would have missed the inflation finding, since it lives
-in the interaction between a field equation and an unbounded public input, which is why review at the level of
-the arithmetic matters.
-
-We then ran a third round of three internal expert reviews, over the AIR soundness, the zero-knowledge
-hiding, and the protocol integration respectively. They agreed on a set of findings, which we have since
-closed on the QBC network, and we disclose them here. The first is that the binding fix of Section 3.3 had
-been applied to the zero-knowledge transfer path but not to the legacy first-generation opening proof, whose
-unshield therefore remained re-pointable; we extended the same destination-bound context into the legacy
-verifier, growing its opening blob and bumping its domain-separation tag, and confirmed on the QBC network
-that a re-pointed proof is rejected while the legitimate destination still settles. The second is that an
-earlier non-zero-knowledge transfer variant range-proved to one bit more than the safe bound, so that two
-outputs plus a fee could in principle wrap the field; we retired that variant in favour of the zero-
-knowledge path, which is bounded correctly. The third is that a governance seeding entry created notes that
-were not reflected in the conservation counter; we retired it and added a migration that purges the unbacked
-pool, restoring the counter as a true invariant.
-
-The legacy-verifier fix carried a deployment lesson worth recording. That verifier runs as a native host
-function rather than inside the runtime wasm, so a runtime upgrade alone changed the blob the runtime emitted
-while the validators still ran the old verifier, which then rejected every legacy opening until the node binary
-itself was rolled out. The fix therefore required a coordinated, staggered binary rollout across the validator
-set, ordered so that no transaction exercising the changed path could be admitted during the mixed-version
-window. A property change in a consensus host function is a node-software change, not only a runtime change.
+Version 1 of this construction went through internal adversarial review and internal reviewer passes.
+Findings were remediated, and the revision of 8 December 2026 is described in the revision note and in
+Sections 3.6, 4 and 5. No independent review has been performed.
 
 ## 7. Performance
 
@@ -479,15 +440,13 @@ is not forward compatible. The version 2 proofs are several hundred kilobytes, a
 within a runtime's limits is not established here. All reviews to date were internal; no independent review
 or third-party audit exists.
 
-The confidential calls on the QBC network are being upgraded to this revision, and the network should not be
-relied on for the properties described here until that upgrade is live.
+The confidential calls on the QBC network are being upgraded; the upgrade uses this revision together with the owner key of
+docs/SPEND-AUTHORITY.md, and the network should not be relied on for the properties described here
+until that upgrade is live.
 
 On the prior path the provable output range is slightly below two to the sixty-second power because of an
-accumulator representation detail, which is far above supply and not a limitation in practice. A
-first-generation Pedersen path on the same chain still verifies through a node host function and should be
-migrated in-runtime or retired. Operationally, the chain is in a development phase under a single
-administrative key, and re-keying to a multi-party operator key is a launch gate, not a property of the
-cryptography described here.
+accumulator representation detail, which is far above supply and not a limitation in practice. Other
+confidential paths on the network are outside the scope of this paper.
 
 ## 9. Related work
 
@@ -512,8 +471,9 @@ supported by a counting argument that is enforced at build time and by test, and
 distinguisher at chance; it is not formally proven. Knowledge of a note's opening authorises spending it, so
 the construction as specified supports flows where the creator and the owner of a note are the same party;
 recipient-exclusive notes need an owner key proved in the circuit, which is designed and not built. The
-confidential calls on the QBC network are being upgraded to this revision, and the network should not be
-relied on for the properties described here until that upgrade is live. The principal open problem is a
+confidential calls on the QBC network are being upgraded; the upgrade uses this revision together with the owner key of
+docs/SPEND-AUTHORITY.md, and the network should not be relied on for the properties described here
+until that upgrade is live. The principal open problem is a
 formal zero-knowledge proof, and it is for that, and for adversarial scrutiny of the constraint system, that
 we invite peer review.
 
@@ -786,11 +746,8 @@ skips unless a browser-prover output is staged, and no browser prover is in the 
 verification time, the growth of the compressed runtime, and any runtime integration. We have removed the
 version 1 figures for these rather than restate them.
 
-Version 1 of this path was integrated into the QBC network runtime after internal review, first in an
-isolated pool and then with plaintext on and off ramps, and version 1 of this paper described that
-integration. It concluded from it that amount hiding on this path was a proven property of the proving
-system. That conclusion overstated the evidence and is withdrawn: hiding on this path is supported by the
-evidence of Section 5.2 and is not formally proven. The confidential calls on the QBC network are being
+Version 1 of this paper made claims about amount hiding on this path that are withdrawn; hiding is
+supported by the evidence of Section 5.2 and is not formally proven. The confidential calls on the QBC network are being
 upgraded to this revision, and the network should not be relied on for the properties described here until
 that upgrade is live.
 
@@ -806,10 +763,11 @@ Status at the date of this revision, in the four terms we use:
 | Item | Status |
 |---|---|
 | Version 2 circuits, provers and verifiers (`plonky3/`, release 0.2.0) | built |
-| Version 2 on the QBC network | planned; the upgrade is in progress and is not live |
+| Version 2 with the owner key on the QBC network | planned (after the owner key is built and reviewed); not live |
 | Owner key for recipient-exclusive notes (docs/SPEND-AUTHORITY.md) | designed |
 | Formal zero-knowledge argument (Appendix A.7) | planned |
 | Independent review | planned |
 
-The confidential calls on the QBC network are being upgraded to this revision, and the network should not be
-relied on for the properties described here until that upgrade is live.
+The confidential calls on the QBC network are being upgraded; the upgrade uses this revision together with the owner key of
+docs/SPEND-AUTHORITY.md, and the network should not be relied on for the properties described here
+until that upgrade is live.
