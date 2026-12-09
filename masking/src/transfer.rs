@@ -6,14 +6,14 @@
 //!   3. balance: `Σ v_in_i == Σ v_out_j + fee`                       (no inflation)
 //!
 //! This is the value-conservation core of a confidential transfer. The hidden values are bound
-//! to the public commitments by the in-circuit Rescue (same audited gadget proven in `commit`),
+//! to the public commitments by the in-circuit Rescue (the same gadget proven in `commit`),
 //! and balance is enforced over those bound values, so the relayer/observer never learns the
 //! amounts, yet cannot create value. RANGE proofs on outputs (the `range` gadget) are fused in
 //! M2.5b to close the wrap-around case; see `docs/DESIGN.md`.
 //!
 //! Each commitment opening is a 12-column Rescue block; `N = N_IN + N_OUT` blocks sit side by
 //! side in one 8-row trace. Balance is a single row-0 (selector-gated) linear constraint over the
-//! per-block value cells. Built on Winterfell's audited `Rp64_256` constants.
+//! per-block value cells. Built on Winterfell's `Rp64_256` constants.
 
 use winterfell::{
     crypto::{hashers::Blake3_256, hashers::Rp64_256, DefaultRandomCoin, ElementHasher},

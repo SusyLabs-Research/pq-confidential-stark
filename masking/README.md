@@ -27,36 +27,33 @@ stated in PAPER.md sections 4, 5 and 8.
 | Soundness assumption | discrete log (classical) | collision-resistant hash (**post-quantum**) |
 | Trusted setup | none | none (transparent) |
 | Browser prover | yes | yes (`wasm32`, single-threaded) |
-| Native verifier | yes | yes (substrate host fn) |
 
-The architecture mirrors the existing `confidential_host`: the heavy prover runs **off** the
-runtime (in the browser via `wasm32`, or in the CLI), and the verifier runs in a **native**
-substrate host function. The no_std wasm runtime never carries the STARK code.
+The prover runs off chain (in the browser via `wasm32`, or in the CLI). How any network
+integrates a verifier is outside the scope of this crate.
 
 ## Status
 
-This is an **active build** toward fully post-quantum confidential transactions, including
-note→note transfers (both ends hidden). Milestones:
+This is the prior construction, kept for the analysis in PAPER.md; it is not under active
+development. Milestones as recorded when it was built:
 
 - **M1: range proof (done):** the anti-overflow / anti-mint core. Proves in zero-knowledge
   that a value is a valid `RANGE_BITS`-bit number (`0 ≤ v < 2^63`), so it can't be a wrapped
   negative used to mint value. ≥96-bit conjectured security (cubic extension over Goldilocks),
   adversarially tested, compiles native + `wasm32`.
-- **M2: in-circuit hash commitment binding (done):** `C = Rescue(value, blinding)` proven in ZK; in-circuit digest matches the audited native hash.
+- **M2: in-circuit hash commitment binding (done):** `C = Rescue(value, blinding)` proven in ZK; in-circuit digest matches the native hash.
 - **M2.5: note→note transfer (done):** openings + balance (`Σin=Σout+fee`) + per-output range,
   linked by the binding commitments. Full transfer proves + verifies; unbalanced / out-of-range /
   forged-fee / tampered all rejected. 27 adversarial tests pass; native + wasm32.
-- **M3: pallet/host integration:** `confidential_transfer_v2` extrinsic + native STARK verifier
-  host fn; try-runtime rehearsed, staged, owner-gated deploy (additive, v1 stays accepted; no fork).
-- **M4: browser prover + frontend note→note transfer**, battle-tested via the public relay.
-- **M5: external audit prep.**
+- **M3: network integration:** outside the scope of this repository.
+- **M4: browser prover:** not established for this repository (see PAPER.md Appendix A.8).
+- **M5: independent review:** planned; none has been performed.
 
 Full design and the formal zero-knowledge analysis: see the paper at [`../PAPER.md`](../PAPER.md)
 (Section 3.2 and Appendix A).
 
 ## Security
 
-The proving/verifying core is the **audited** Winterfell library; the AIR constraints in
+The proving/verifying core is the Winterfell library; the AIR constraints in
 `src/lib.rs` are the small, reviewable delta. As with any custom zero-knowledge circuit, the
 constraints are soundness-critical and **require an external audit before securing mainnet
 value**. No hand-rolled field, FRI, or hash cryptography.

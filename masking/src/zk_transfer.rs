@@ -38,7 +38,7 @@ mod v {
     pub use alloc::vec::Vec;
 }
 
-// AUDIT FIX (2026-06-29): outputs are range-proven to < 2^62 (not 2^63). With the fee also
+// FIX (2026-06-29): outputs are range-proven to < 2^62 (not 2^63). With the fee also
 // bounded < 2^62 (see `verify_zk_transfer_bundle`) and inputs inductively < 2^62 (every note
 // enters via shield_v3 / a prior transfer output, both < 2^62), the balance sums satisfy
 // Σin < 2^63 and Σout + fee < 3·2^62, BOTH below the Goldilocks modulus p ≈ 2^64 − 2^32. The
@@ -401,7 +401,7 @@ pub fn verify_zk_transfer_bundle(
     proof_bytes: &[u8],
 ) -> bool {
     if in_commitments.len() != 2 || out_commitments.len() != 2 { return false; }
-    // AUDIT FIX: reject an unbounded fee. Without this, a malicious prover sets fee = p − X so the
+    // FIX: reject an unbounded fee. Without this, a malicious prover sets fee = p − X so the
     // FIELD balance Σin − Σout − fee ≡ 0 holds while Σout − Σin = X in the integers → mints X.
     if fee >= MAX_VALUE { return false; }
     let to_d = |b: &[u8; 32]| -> [BaseElement; DIGEST_SIZE] {
@@ -474,7 +474,7 @@ mod tests {
 
     #[test]
     fn poc_fee_wraparound_inflation_rejected() {
-        // AUDIT REGRESSION: a malicious prover builds a trace where outputs sum to MORE than
+        // REGRESSION: a malicious prover builds a trace where outputs sum to MORE than
         // inputs (inflation), and sets fee = p - X so the field balance still holds. Before the
         // fix this verified (minting X). After the fix (fee bounded < 2^62 in the verifier) it
         // must be REJECTED.

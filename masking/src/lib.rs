@@ -9,14 +9,13 @@
 //! **Winterfell STARK**, a FRI/hash-based, transparent-setup proof system whose security
 //! reduces only to the collision-resistance of a hash, hence **post-quantum**.
 //!
-//! Architecture mirrors the existing `confidential_host`: the (heavy) prover runs off the
-//! runtime, in `wasm32` in the browser, or natively in the CLI, and the verifier runs in
-//! a native substrate host function. The no_std wasm runtime never carries the STARK code.
+//! The prover runs off chain, in `wasm32` in the browser or natively in the CLI. How a network
+//! integrates the verifier is outside the scope of this crate.
 //!
 //! ## This module (Milestone 1): range proof
 //! The anti-overflow / anti-mint core of confidential soundness: prove, with a STARK, that
 //! a value `v` is a valid `RANGE_BITS`-bit number (`0 <= v < 2^RANGE_BITS`), i.e. it cannot
-//! be a wrapped negative used to mint value. Built on the audited Winterfell prove/verify
+//! be a wrapped negative used to mint value. Built on the Winterfell prove/verify
 //! core; the AIR constraints below are the small, reviewable delta.
 //!
 //! `RANGE_BITS = 63` HERE: this module is the standalone single-value range circuit, used to
@@ -32,8 +31,8 @@
 //! binary. Boundaries pin `acc[0]=0` and `acc[63]=value`. A value that needs more than 63
 //! bits cannot satisfy the accumulator with binary bits → unprovable.
 //!
-//! Milestones M2+ (in-circuit hash commitment binding, balance, pallet/host, browser, audit)
-//! are tracked in `docs/PQ_CONFIDENTIAL_V2_DESIGN.md`.
+//! Milestones M2+ (in-circuit hash commitment binding, balance)
+//! are described in PAPER.md.
 //!
 //! ## no_std
 //! The verifier + AIR are `no_std` (default-features off), so they run inside the substrate
@@ -252,7 +251,7 @@ impl Prover for RangeProver {
 pub(crate) fn proof_options() -> ProofOptions {
     // Cubic extension over the 64-bit Goldilocks base → OOD/DEEP challenges live in a
     // ~192-bit field, lifting conjectured security past 96 bits. 42 queries @ 8x blowup +
-    // 20 bits grinding. Deterministic across prover (browser/CLI) and verifier (host fn).
+    // 20 bits grinding. Deterministic across prover and verifier.
     ProofOptions::new(42, 8, 20, FieldExtension::Cubic, 8, 31)
 }
 

@@ -44,7 +44,7 @@ mod v {
 pub struct ZkOpenPublicInputs {
     pub commitment: [BaseElement; DIGEST_SIZE],
     pub value: BaseElement,
-    /// AUDIT FIX (2026-06-29): a 32-byte context bound into the proof via Fiat-Shamir (it is in
+    /// FIX (2026-06-29): a 32-byte context bound into the proof via Fiat-Shamir (it is in
     /// `to_elements`, so it seeds the verifier's random coin, a proof is INVALID for any other
     /// context). unshield_v3 sets this to the destination address, so a relayer or mempool
     /// front-runner cannot re-point a captured (commitment, value, proof) to their own address.
@@ -346,7 +346,7 @@ mod tests {
 
     #[test]
     fn wrong_context_rejected() {
-        // AUDIT REGRESSION (unshield dest-binding): a proof bound to one context must NOT verify
+        // REGRESSION (unshield dest-binding): a proof bound to one context must NOT verify
         // under another. This is what stops a relayer/front-runner re-pointing an unshield to a
         // different destination.
         let (c, p) = prove_zk_open(500, 9, &[0xAAu8; 32]);

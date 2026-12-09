@@ -4,7 +4,7 @@
 //! and SECRET `(value, blinding)`. This is what ties a confidential proof to a public on-chain
 //! note: the verifier learns the proof is *about* commitment `C` without learning the value.
 //!
-//! Built on Winterfell's AUDITED `Rp64_256` parameters (`MDS`, `INV_MDS`, `ARK1`, `ARK2`,
+//! Built on Winterfell's `Rp64_256` parameters (`MDS`, `INV_MDS`, `ARK1`, `ARK2`,
 //! `apply_round`), exposed as public constants, no hand-transcribed round constants.
 //!
 //! The 7-round Rescue-Prime permutation is encoded as an 8-row, 12-column trace (row 0 = the

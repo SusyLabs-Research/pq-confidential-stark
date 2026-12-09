@@ -1,4 +1,4 @@
-//! AUDIT / ZK battle-test: empirical witness-indistinguishability test for the v3 transfer.
+//! Empirical witness-indistinguishability test for the v3 transfer.
 //!
 //! Zero-knowledge requires the proof distribution to be (statistically) independent of the hidden
 //! amount. We generate many proofs for two transfers that differ ONLY in a hidden output amount
