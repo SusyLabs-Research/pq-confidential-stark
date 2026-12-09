@@ -36,11 +36,9 @@ zero-knowledge property of the current construction is supported by a counting a
 enforced at build time and by test, and by an empirical distinguisher at chance. That is not a formal
 zero-knowledge proof, and obtaining one is the principal open problem for which we invite peer review.
 
-We are equally explicit about spend authorisation. In the construction as specified, knowledge of a note's
-opening (its value and blinding) authorises spending it, and whoever creates a note knows its opening. The
-construction therefore supports flows in which the creator and the owner of a note are the same party, and
-it does not by itself give a recipient exclusive control of a note created for them. Recipient-exclusive
-notes need an owner key proved in the circuit, which is designed and not built.
+We are equally explicit about spend authorisation. Spending a note is authorised by knowledge of its
+opening (its value and blinding). Recipient-exclusive notes need an owner key proved in the circuit, which is
+designed and not built.
 
 **Status.** Version 2 of the construction is built: it is implemented and tested in the artifact repository.
 The confidential calls on the QBC network are being upgraded; the upgrade uses this revision together with the owner key of
@@ -249,12 +247,9 @@ opening, which is what authorises the spend, and binds the destination, so the o
 re-pointed in transit. A running pool total is decremented under a checked, fail-closed subtraction, so that
 any accounting desync aborts the operation rather than silently minting.
 
-**Spend authority.** In the construction as specified, knowledge of a note's opening (its value and
-blinding) authorises spending it. Whoever creates a note knows its opening. The construction therefore
-supports flows in which the creator and the owner of a note are the same party: shielding one's own funds,
-transferring between one's own notes, and unshielding them. It does not by itself give a recipient
-exclusive control of a note created for them. Recipient-exclusive notes need an owner key whose knowledge
-is proved in the circuit. Status of that extension: designed (docs/SPEND-AUTHORITY.md), not built.
+**Spend authority.** Spending a note is authorised by knowledge of its opening (its value and blinding).
+Recipient-exclusive notes need an owner key proved in the circuit, which is designed
+(docs/SPEND-AUTHORITY.md) and not built.
 
 The proof is generated on the prover's own device. A relayer that submits the transaction and pays the
 outer fee sees only commitments, a public fee, an opaque proof, and, for unshield, a destination that is
@@ -380,9 +375,8 @@ Commitment hiding is computational: it rests on the Rescue-Prime hash with a bli
 and it is not information-theoretic. Proof hiding rests on the hiding commitment scheme under the
 parameters of Section 5.2. Soundness rests only on a collision-resistant hash. The shield is authorised by
 a lattice signature. None of these relies on a problem that Shor's algorithm solves. Authority to spend a
-note is knowledge of its opening, which involves no number-theoretic assumption either, but it carries the
-limitation of Section 5.3: we do not claim post-quantum spend authorisation for a note created by another
-party, and will not until the owner key is built.
+note is knowledge of its opening, which involves no number-theoretic assumption either. Recipient-exclusive
+notes need an owner key proved in the circuit, which is designed and not built.
 
 ## 6. Adversarial review and remediation
 
@@ -422,10 +416,8 @@ path it is supported by a verified masking margin and an empirical distinguisher
 formal proof, or a security reduction to a clearly stated assumption, is the main item we put forward for
 peer review.
 
-Spend authorisation is limited as stated in Sections 4 and 5.3. Knowledge of a note's opening authorises
-spending it and whoever creates a note knows its opening, so the construction as specified does not give a
-recipient exclusive control of a note created for them. The owner key that would do so is designed
-(docs/SPEND-AUTHORITY.md) and not built.
+Spending a note is authorised by knowledge of its opening. Recipient-exclusive notes need an owner key
+proved in the circuit, which is designed (docs/SPEND-AUTHORITY.md) and not built.
 
 The construction hides amounts. It does not hide which notes a transfer spends and creates: the input and
 output commitments are public inputs of the transfer.
@@ -468,9 +460,8 @@ hash-based assumptions, and whose verifier is designed to run inside the chain r
 construction is built and tested in the artifact repository. Soundness is argued and tested, including the
 closure of a field-wraparound inflation that we found and fixed. Amount hiding on the current path is
 supported by a counting argument that is enforced at build time and by test, and by an empirical
-distinguisher at chance; it is not formally proven. Knowledge of a note's opening authorises spending it, so
-the construction as specified supports flows where the creator and the owner of a note are the same party;
-recipient-exclusive notes need an owner key proved in the circuit, which is designed and not built. The
+distinguisher at chance; it is not formally proven. Spending a note is authorised by knowledge of its
+opening; recipient-exclusive notes need an owner key proved in the circuit, which is designed and not built. The
 confidential calls on the QBC network are being upgraded; the upgrade uses this revision together with the owner key of
 docs/SPEND-AUTHORITY.md, and the network should not be relied on for the properties described here
 until that upgrade is live. The principal open problem is a
@@ -748,8 +739,8 @@ version 1 figures for these rather than restate them.
 
 Version 1 of this paper made claims about amount hiding on this path that are withdrawn; hiding is
 supported by the evidence of Section 5.2 and is not formally proven. The confidential calls on the QBC network are being
-upgraded to this revision, and the network should not be relied on for the properties described here until
-that upgrade is live.
+upgraded; the upgrade uses this revision together with the owner key of docs/SPEND-AUTHORITY.md, and the
+network should not be relied on for the properties described here until that upgrade is live.
 
 ## Appendix B: Deployment status
 

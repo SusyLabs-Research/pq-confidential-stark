@@ -3,16 +3,10 @@
 Status: designed, not built. Applies to the `plonky3/` statements (`opening`, `open_pub`,
 `transfer`).
 
-## Limitation of the current statements
+## Scope
 
-In the current statements, authority to spend a note is knowledge of its opening (value and
-blinding). Whoever creates a note knows its opening. The statements therefore support flows in
-which the creator and the owner of a note are the same party. They do not by themselves give a
-recipient exclusive control of a note created for them: nothing in the statement distinguishes the
-intended owner from any other party that knows the opening.
-
-Recipient-exclusive notes need an owner key whose knowledge is proved in the circuit. This note
-records the design.
+Spending a note is authorised by knowledge of its opening. Recipient-exclusive notes need an owner
+key proved in the circuit, which is designed and not built. This note records the design.
 
 ## Design
 

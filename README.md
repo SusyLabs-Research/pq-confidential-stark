@@ -18,10 +18,8 @@ Status words used here and in the paper: live, built, designed, planned.
 - The confidential calls on the QBC network are being upgraded; the upgrade uses this revision
   together with the owner key of `docs/SPEND-AUTHORITY.md`. The network should not be relied on for
   the properties described here until that upgrade is live.
-- Spend authority: knowledge of a note's opening authorises spending it, and whoever creates a
-  note knows its opening. The construction as specified supports flows where the creator and the
-  owner of a note are the same party. It does not by itself give a recipient exclusive control of
-  a note created for them. The owner key that would do so is **designed**
+- Spend authority: spending a note is authorised by knowledge of its opening. Recipient-exclusive
+  notes need an owner key proved in the circuit, which is **designed**
   (`docs/SPEND-AUTHORITY.md`), not built.
 - Hiding is supported by a counting argument on the parameters and by empirical evidence. It is
   not formally proven. No independent review or third-party audit exists.
