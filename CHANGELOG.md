@@ -13,7 +13,9 @@
   ePrint 2025/259 as a self-check. Standard library only.
 - Sections 2 and 8: beside the calculator's 96 bits, our estimate of the batching term the calculator
   omits (about 90 to 92 bits for the transfer, 92 to 94 for the opening statements, 81 to 82 without
-  the proof of work). Not a calculator result; not independently checked.
+  the proof of work; the proof of work is worth about 9 to 10 bits under the estimate). Not a calculator
+  result; the script's formula has been compared with the calculator's source by a second reader; the form
+  of the omitted term is assumed, not proven; not reviewed outside the project.
   `docs/analysis/batching_term_estimate.py` reproduces the calculator's 96 and 83 as its self-check.
 - New Section 5.6 and Sections 2, 5.5 and 8: the Rp64_256 instance's seven rounds are one below the
   specification's round rule (8), as the Winterfell library documents; its MDS matrix is the library's,

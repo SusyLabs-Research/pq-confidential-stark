@@ -1,7 +1,9 @@
 #!/usr/bin/env python3
 """Estimate of what the batching term omitted by the security calculator may cost (PAPER.md 2, 8).
 
-OUR ESTIMATE. NOT A RESULT OF THE CALCULATOR, NOT A BOUND, NOT INDEPENDENTLY CHECKED.
+OUR ESTIMATE. NOT A RESULT OF THE CALCULATOR AND NOT A BOUND. The formula below has been compared
+with the calculator's source (proven_security_list_decoding_m) by a second reader; the form of the
+added term is assumed, not proven; it has not been reviewed outside the project.
 
 The calculator the paper uses (p3-uni-stark 0.6.1, src/security.rs, list-decoding regime, called
 as plonky3/tests/security_level.rs calls it) has terms for the constraint batching, the
@@ -76,7 +78,7 @@ def main():
     ok = all((best(c), best(c, query_pow=0)) == (96, 83) for c in range(1, 5001))
     print("SELF-CHECK: the re-implementation gives the calculator's 96 (with the 16-bit proof of work)"
           " and 83 (without) for every constraint count 1 to 5000: %s" % ("PASS" if ok else "FAIL"))
-    print("ESTIMATE (assumed form of the omitted term; not a calculator figure; not independently checked)")
+    print("ESTIMATE (assumed form of the omitted term, not proven; not a calculator figure; formula compared with the calculator source by a second reader; not reviewed outside the project)")
     print("statement           N batched  with proof of work  without")
     for name, columns in (("opening", 24), ("public-value opening", 24), ("transfer", 348)):
         for n in (columns, 2 * (columns + 4), 4 * (columns + 4)):

@@ -12,7 +12,7 @@ status: "preprint"
 
 *Revision note, 8 December 2026 (version 2.0.0): this version revises the construction on the natively zero-knowledge path and corrects statements in version 1 about its hiding and its authorisation properties. The reviews that led to this revision were internal.*
 
-*Revision note, 13 December 2026 (version 2.1.0): versions 2.0.0 to 2.0.2 said that 16 of the about 96 proven soundness bits are grinding work. That is the configured proof of work, not its share of the level: the same calculator gives about 83 bits without the proof of work, so grinding accounts for about 13 bits. Sections 2 and 8 are corrected, and both now give, beside the calculator's 96 bits, our own estimate of the batching term the calculator omits (about 90 to 94 bits across the three statements, 81 to 82 without the proof of work), which is not a calculator result and has not been independently checked. This version also adds Section 5.5 on recent algebraic cryptanalysis of the hash; Section 5.6 on the round constants and matrix of the hash instance, whose round constants we could not reproduce from the specification's procedure; and Section 10 on the status of the replacement spend statement, which is built but not independently reviewed, not released and not connected to any runtime.*
+*Revision note, 13 December 2026 (version 2.1.0): versions 2.0.0 to 2.0.2 said that 16 of the about 96 proven soundness bits are grinding work. That is the configured proof of work, not its share of the level: the same calculator gives about 83 bits without the proof of work, so grinding accounts for about 13 bits. Sections 2 and 8 are corrected, and both now give, beside the calculator's 96 bits, our own estimate of the batching term the calculator omits (about 90 to 94 bits across the three statements, 81 to 82 without the proof of work), which is not a calculator result: the script's formula has been compared with the calculator's source by a second reader, the form of the omitted term is assumed, not proven, and the estimate has not been reviewed outside the project. This version also adds Section 5.5 on recent algebraic cryptanalysis of the hash; Section 5.6 on the round constants and matrix of the hash instance, whose round constants we could not reproduce from the specification's procedure; and Section 10 on the status of the replacement spend statement, which is built but not independently reviewed, not released and not connected to any runtime.*
 
 ## Abstract
 
@@ -92,7 +92,8 @@ base field for the challenges, and the Poseidon2 permutation for the Merkle comm
 Fiat-Shamir challenger. Its FRI configuration is 56 queries at a blowup factor of eight with 16 bits of
 query proof of work. The proven (list-decoding) soundness level computed for the three circuits by the
 security calculator of Plonky3 0.6.1 is about 96 bits, classical (tests/security_level.rs); our own estimate of the initial batching term that the calculator omits, which is not a calculator
-result and has not been independently checked, puts it at about 90 to 92 bits for the transfer and 92 to 94
+result (the script's formula has been compared with the calculator's source by a second reader; the form
+of the omitted term is assumed, not proven; it has not been reviewed outside the project), puts it at about 90 to 92 bits for the transfer and 92 to 94
 for the two opening statements (Section 8). The same
 calculator gives about 83 bits without the proof of work (our estimate: 81 to 82), so grinding accounts for
 about 13 of the 96 bits; a post-quantum level is not stated (Section 8).
@@ -256,8 +257,8 @@ re-pointed in transit. A running pool total is decremented under a checked, fail
 any accounting desync aborts the operation rather than silently minting.
 
 **Spend authority.** Spending a note is authorised by knowledge of its opening (its value and blinding).
-Recipient-exclusive notes need an owner key proved in the circuit, which is designed
-(docs/SPEND-AUTHORITY.md) and is built but not independently reviewed, not released and not connected to any runtime (Section 10).
+Recipient-exclusive notes need an owner key proved in the circuit, which is built
+but not independently reviewed, not released and not connected to any runtime (Section 10).
 
 The proof is generated on the prover's own device. A relayer that submits the transaction and pays the
 outer fee sees only commitments, a public fee, an opaque proof, and, for unshield, a destination that is
@@ -375,8 +376,8 @@ shield is authorised by an ML-DSA-87 signature over the spent output, the commit
 is prevented by the spent set: a re-submitted transfer fails because its inputs are no longer unspent.
 
 Spending a note is authorised by knowledge of its opening, as stated in Section 4. Recipient-exclusive
-notes need an owner key proved in the circuit, which is designed (docs/SPEND-AUTHORITY.md) and
-is built but not independently reviewed, not released and not connected to any runtime (Section 10).
+notes need an owner key proved in the circuit, which is built
+but not independently reviewed, not released and not connected to any runtime (Section 10).
 
 ### 5.4 Quantum resistance across layers
 
@@ -408,7 +409,9 @@ reading of those papers, not an independent review of the hash.
 - Bariant, Boeuf, Briaud, Hostettler, Øygarden and Raddum [13] improve the resultant attack on CICO-1. On
   Rescue they treat three branches and exponent three. In practice, over a 55-bit prime, they reach 6 of 18
   rounds, in 2 days 4 hours with 570 GB of memory (Table 6). Their estimate for the full 18-round variant at
-  the 128-bit level is 137 bits (Table 3), and they report breaking the 512-bit variant (abstract).
+  the 128-bit level is 137 bits (Table 3), and they report breaking the 512-bit variant: the abstract says "For the first time, we successfully
+  break a parameter set of Rescue, namely its 512-bit security variant", and Section 5.4 that "the 512-bit
+  level fails to guarantee this amount of security".
 - Bak, Bariant, Boeuf, Briaud, Øygarden and Phanse [14] extend efficient Gröbner-basis computation from
   CICO-1 to CICO with several fixed elements (CICO-k). The framework applies to Poseidon, Neptune and
   XHash8, with looser bounds for Griffin and ArionHash (abstract). XHash8 is derived from Rescue-Prime
@@ -418,9 +421,14 @@ reading of those papers, not an independent review of the hash.
 - Bak, Bariant, Hostettler and Neiger [15] give a CICO-2 attack, applied to Anemoi and Griffin, and a
   start-from-the-middle CICO-1 attack, applied to Rescue with three branches (Section 5.2). In practice, on
   a 55-bit prime with exponent three, the reach on Rescue stays at 6 rounds, now in 22 hours 17 minutes with
-  295 GB (Table 3). Their estimates for full-round width-three Rescue are 112 bits for exponent three at
-  18 rounds and 131 bits for exponent seven at its full 128-bit round number, against a 128-bit claim
-  (Table 1).
+  295 GB (Table 3). The paper reports breaking full-round instances in its own words: its abstract describes
+  "successfully breaking 128-bit and 256-bit security instances of Rescue in the CICO-1 setting", and its
+  introduction "the first attacks on full-round instances of Rescue with 128-bit and 256-bit security".
+  Its Table 1, for width-three Rescue, moves the estimates for exponent three from 137 to 112 bits against
+  a 128-bit level and from 257 to 215 bits against a 256-bit level, for exponent five from 145 to 128 bits,
+  and for exponent seven from 145 to 131 bits, each against a 128-bit level. These are width-three
+  instances with one fixed element (CICO-1). The hash of this construction has width twelve and fixes four
+  elements, and no formula in these papers covers that case.
 
 **What none of them covers.** We are not aware of a published attack on, or cost formula for, CICO-4 on a
 full Rescue-Prime permutation of width twelve, and none of the four papers gives one. Three of them treat
@@ -446,9 +454,12 @@ again a proxy and not the cost of CICO-4. Both evaluations take the factors hidd
 to base two, and assume that the one-round bypass and the degree behaviour the authors describe for width
 three carry over to width twelve; the authors applied these formulas to width three only. On a field of
 about 2^64 elements a single fixed element is not the relevant problem in any case, so these figures are not
-attack costs on the construction; they show only that, on these formulas, the easier one-element problem
-at our width and exponent stays far above 2^128 at seven rounds. The script
-`docs/analysis/cico1_yardstick.py` evaluates both formulas and reproduces Table 3 of [13] as a self-check.
+attack costs on the construction, and they are not a security margin. What the yardstick shows is how
+fast the algebraic cost of the easier one-element problem grows with the round count on these formulas at
+this width: on the formula of [15], about 2^213 at six rounds, 2^255 at seven and 2^297 at eight, about 42
+bits per round. No published attack that we have read reaches the problem this hash is used for. The
+script `docs/analysis/cico1_yardstick.py` evaluates both formulas, prints these figures and reproduces
+Table 3 of [13] as a self-check.
 
 **Limits of this reading.** There is no published analysis of CICO-4 on this permutation, so the cost of
 the problem the construction relies on is not known from the literature, and an attack designed for four
@@ -460,7 +471,14 @@ papers: recovering a short secret part of a hash input when the rest of the inpu
 overdetermined system and which [14] places out of scope (Appendix A.1); guess-and-determine attacks that
 exploit a field of about 2^64 elements, where [14] assumes a field "large enough that it will not be
 feasible to guess inputs" (Appendix A); and quantum algebraic attacks, which none of the four papers
-discusses. This is the authors' reading of public papers, not an independent audit.
+discusses.
+
+**What this reading is.** It is one reading of these four papers by the authors, made on 13 December 2026;
+it is not an audit. Later and neighbouring work was not read: among others, the security analysis of
+XHash8 and XHash12, the design papers of Rescue-Prime Optimized and XHash and their own CICO-k arguments,
+the FreeLunch attack, the first-round bypass for Rescue, and the 2026 round-skipping work aimed at
+Poseidon. Non-algebraic attacks (differential, linear, rebound, integral, invariant subspaces) are not
+analysed for Rescue in these papers and were not studied here.
 
 **The round count of the instance.** None of the four papers proposes a round count. The Rescue-Prime
 specification [5] sets the number of rounds by a rule (its Algorithm 7) with a floor of five rounds and a
@@ -483,10 +501,12 @@ subsection records that attempt.
 **What we did.** We implemented the specification's procedure for round constants (Algorithm 5):
 SHAKE-256 of the ASCII seed `Rescue-XLIX(p,m,capacity,security level)`, cut into chunks of one byte more
 than a field element, each chunk read little-endian and reduced modulo p. We also implemented its procedure
-for the MDS matrix (Algorithm 4) and its round rule (Algorithm 7). The text of the specification was not
-at hand when these were written: they were written from our knowledge of it and validated by exact
-reproduction of published instances that cite those procedures, so a comparison against the
-specification's text is still owed. With the parameters of the same library's RpJive64_256 instance (the
+for the MDS matrix (Algorithm 4) and its round rule (Algorithm 7). Algorithms 4, 5 and 7 were implemented without
+the specification's text to hand, from our knowledge of it. They were checked by reproducing published
+parameter sets that cite them, and that is the only way they were checked: the round constants of
+RpJive64_256 (Algorithm 5), the MDS matrix of Rp62_248 (Algorithm 4) and the round count the library's
+notes give for the specification's margin (Algorithm 7). A comparison with the specification's text is
+still owed. With the parameters of the same library's RpJive64_256 instance (the
 same field, width eight, capacity four, 128 bits) our Algorithm 5 reproduces all 112 of its round constants
 exactly. Our Algorithm 4 reproduces all 144 entries of the MDS matrix of the library's Rp62_248 instance,
 whose source describes it as "Computed using algorithm 4". Our Algorithm 7 gives 8 rounds for the Rp64_256
@@ -557,7 +577,7 @@ formal proof, or a security reduction to a clearly stated assumption, is the mai
 peer review.
 
 Spending a note is authorised by knowledge of its opening. Recipient-exclusive notes need an owner key
-proved in the circuit, which is designed (docs/SPEND-AUTHORITY.md) and built, but not independently
+proved in the circuit, which is built but not independently
 reviewed, not released and not connected to any runtime (Section 10).
 
 The construction hides amounts. It does not hide which notes a transfer spends and creates: the input and
@@ -568,14 +588,17 @@ by the security calculator of Plonky3 0.6.1 for the three circuits. It is a clas
 query proof of work, the same calculator gives about 83 bits without it, so about 13 of the 96 bits are
 grinding work rather than statistical soundness, the calculator omits the initial batching term of
 the committed columns (which would lower it by a few bits), and no post-quantum level (quantum random-oracle
-Fiat-Shamir, quantum collision search on the hash) is stated. Our estimate of the omitted term, which is not
-a calculator result and has not yet been independently checked: if the term has the usual form for
+Fiat-Shamir, quantum collision search on the hash) is stated. Our estimate of the omitted term: the script's formula has been compared with the calculator's source
+(p3-uni-stark 0.6.1, `src/security.rs`) by a second reader; the form of the omitted term is assumed, not
+proven; it is not a calculator result and has not been reviewed outside the project. If the term has the usual form for
 batching N functions with powers of one challenge, namely the calculator's own per-round folding error
 multiplied by N - 1, the level of the published transfer statement is about 90 to 92 bits with the proof of
 work and 81 to 82 without it, for N between 348 and 1,408, and that of the two opening statements about 92
 to 94 and 82 (`docs/analysis/batching_term_estimate.py`, which first reproduces the calculator's 96 and 83).
 N is not known exactly, and the form of the term is assumed. Until the term is bounded, the level we state
-is the calculator's 96 bits together with this estimate. Notes made under version 1 are not valid under
+is the calculator's 96 bits together with this estimate. Under the estimate the proof of work is worth
+about 9 to 10 bits (90 to 92 against 81 to 82 for the transfer) rather than the 13 of the calculator's
+figures. Notes made under version 1 are not valid under
 version 2: the blinding is four field elements and the statements carry new domain tags, so the note format
 is not forward compatible. The version 2 proofs are several hundred kilobytes, and their fit
 within a runtime's limits is not established here. All reviews to date were internal; no independent review

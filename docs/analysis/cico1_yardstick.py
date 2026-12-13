@@ -107,6 +107,11 @@ def main():
           f"{bak_sftm_leading(T, ROUNDS, ALPHA):6.1f} bits")
     print(f"  2026/1281 Sect. 5.2 log2 D_I:                    "
           f"{bak_sftm_log2_ideal_degree(T, ROUNDS, ALPHA):6.1f} bits")
+    print()
+    print("Growth with the round count (2026/1281 Sect. 5.2 leading term, omega = 2.81; CICO-1 proxy):")
+    for r in (6, 7, 8):
+        print(f"  r = {r}: {bak_sftm_leading(T, r, ALPHA):6.1f} bits")
+    print(f"  per round: {bak_sftm_leading(T, 8, ALPHA) - bak_sftm_leading(T, 7, ALPHA):5.1f} bits")
     return 0 if ok else 1
 
 
