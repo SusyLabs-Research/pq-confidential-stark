@@ -71,6 +71,6 @@ machine load. Across the three runs the distinguisher accuracy was 0.514, 0.500 
 - In-runtime (wasm) verify time, browser proving time and runtime size: not measured for this
   release.
 - Native proving time and peak prover memory: not measured for this release.
-- A post-quantum soundness level. The classical proven level (about 96 bits, 16 of them grinding)
+- A post-quantum soundness level. The classical proven level (about 96 bits with the 16-bit proof of work, about 83 without it, so grinding accounts for about 13)
   is recomputed by `tests/security_level.rs` with the Plonky3 0.6.1 calculator.
 - A formal zero-knowledge proof: none exists for this construction.

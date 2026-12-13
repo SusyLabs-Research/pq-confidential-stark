@@ -31,7 +31,8 @@ pub const GOLDILOCKS_P: u64 = 0xFFFF_FFFF_0000_0001;
 /// FRI query count: the single named constant used by the FRI config and the hiding margin test.
 /// 56 queries at rate 1/8 (log_blowup 3) with 16-bit query proof of work. The proven (list-decoding)
 /// soundness level computed by the p3-uni-stark 0.6.1 security calculator for the three AIRs is
-/// 96 bits, classical, of which 16 bits are grinding work; `tests/security_level.rs` recomputes it.
+/// 96 bits, classical, with the 16-bit proof of work and about 83 bits without it, so grinding
+/// accounts for about 13 bits; `tests/security_level.rs` recomputes it.
 /// No post-quantum level is stated.
 pub const NUM_QUERIES: usize = 56;
 /// Bits of proof of work ground once before the FRI queries are sampled.

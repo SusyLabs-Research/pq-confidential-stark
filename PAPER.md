@@ -396,11 +396,11 @@ reading of those papers, not an independent review of the hash.
   branches and S-box exponent three, over the prime 2^64 minus 59 of the Ethereum Foundation challenge, by
   iterated resultants. The full instance has 11 rounds. They solve 4 rounds in practice in 885.5 seconds and
   5 rounds in about one day (Sections 3.2 and 4.4, Table 5); 6 to 8 rounds are estimates (Tables 2 and 4).
-- Bariant, Boeuf, Briaud, Hostettler, Oygarden and Raddum [13] improve the resultant attack on CICO-1. On
+- Bariant, Boeuf, Briaud, Hostettler, Øygarden and Raddum [13] improve the resultant attack on CICO-1. On
   Rescue they treat three branches and exponent three. In practice, over a 55-bit prime, they reach 6 of 18
   rounds, in 2 days 4 hours with 570 GB of memory (Table 6). Their estimate for the full 18-round variant at
   the 128-bit level is 137 bits (Table 3), and they report breaking the 512-bit variant (abstract).
-- Bak, Bariant, Boeuf, Briaud, Oygarden and Phanse [14] extend efficient Groebner-basis computation from
+- Bak, Bariant, Boeuf, Briaud, Øygarden and Phanse [14] extend efficient Gröbner-basis computation from
   CICO-1 to CICO with several fixed elements (CICO-k). The framework applies to Poseidon, Neptune and
   XHash8, with looser bounds for Griffin and ArionHash (abstract). XHash8 is derived from Rescue-Prime
   Optimized and has the same field (Goldilocks), width (12), capacity (4) and exponent (7) as our instance,
@@ -529,7 +529,7 @@ machinery. Zerocash and the Sapling protocol of Zcash use zk-SNARKs over pairing
 succinct proofs but require a trusted setup and rest on assumptions that are not post-quantum. Hash-based
 proof systems, namely STARKs and the FRI low-degree test, provide transparent setup and plausibly
 post-quantum soundness, and have been used for scaling rollups. Algebraic cryptanalysis of
-arithmetisation-oriented permutations has advanced quickly through resultant and Groebner-basis attacks on
+arithmetisation-oriented permutations has advanced quickly through resultant and Gröbner-basis attacks on
 the constrained-input constrained-output problem [12-15]; Section 5.5 relates it to our instance. Our contribution is to apply a hash-based,
 transparent, post-quantum proof system to confidential payments with a verifier designed to run in consensus,
 and to place both amount hiding and no-inflation soundness on hash-based assumptions on a sovereign chain.
@@ -569,10 +569,10 @@ we invite peer review.
 11. Plonky3: a toolkit for polynomial IOPs (Rust). Open-source library.
 12. H.-S. Yang, Q.-X. Zheng, J. Yang, Q.-F. Liu, D. Tang. A New Security Evaluation Method Based on Resultant
     for Arithmetic-Oriented Algorithms. IACR ePrint 2024/886.
-13. A. Bariant, A. Boeuf, P. Briaud, M. Hostettler, M. Oygarden, H. Raddum. Improved Resultant Attack against
+13. A. Bariant, A. Boeuf, P. Briaud, M. Hostettler, M. Øygarden, H. Raddum. Improved Resultant Attack against
     Arithmetization-Oriented Primitives. IACR ePrint 2025/259.
-14. A. Bak, A. Bariant, A. Boeuf, P. Briaud, M. Oygarden, A. Phanse. The CheapLunch attack: Extending
-    Efficient Groebner Basis Computation on AO Primitives to CICO-k. IACR ePrint 2025/2040.
+14. A. Bak, A. Bariant, A. Boeuf, P. Briaud, M. Øygarden, A. Phanse. The CheapLunch attack: Extending
+    Efficient Gröbner Basis Computation on AO Primitives to CICO-k. IACR ePrint 2025/2040.
 15. A. Bak, A. Bariant, M. Hostettler, V. Neiger. Resultants Meet Resultant: Improving CICO-1 and CICO-2
     Attacks on ZK-Friendly Permutations. IACR ePrint 2026/1281.
 
