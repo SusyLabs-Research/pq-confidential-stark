@@ -12,7 +12,7 @@ status: "preprint"
 
 *Revision note, 8 December 2026 (version 2.0.0): this version revises the construction on the natively zero-knowledge path and corrects statements in version 1 about its hiding and its authorisation properties. The reviews that led to this revision were internal.*
 
-*Revision note, 13 December 2026 (version 2.1.0): versions 2.0.0 to 2.0.2 said that 16 of the about 96 proven soundness bits are grinding work. That is the configured proof of work, not its share of the level: the same calculator gives about 83 bits without the proof of work, so grinding accounts for about 13 bits. Sections 2 and 8 are corrected. This version also adds Section 5.5 on recent algebraic cryptanalysis of the hash.*
+*Revision note, 13 December 2026 (version 2.1.0): versions 2.0.0 to 2.0.2 said that 16 of the about 96 proven soundness bits are grinding work. That is the configured proof of work, not its share of the level: the same calculator gives about 83 bits without the proof of work, so grinding accounts for about 13 bits. Sections 2 and 8 are corrected, and both now give, beside the calculator's 96 bits, our own estimate of the batching term the calculator omits (about 90 to 94 bits across the three statements, 81 to 82 without the proof of work), which is not a calculator result and has not been independently checked. This version also adds Section 5.5 on recent algebraic cryptanalysis of the hash; Section 5.6 on the round constants and matrix of the hash instance, whose round constants we could not reproduce from the specification's procedure; and Section 10 on the status of the replacement spend statement, which is built but not independently reviewed, not released and not connected to any runtime.*
 
 ## Abstract
 
@@ -39,8 +39,7 @@ enforced at build time and by test, and by an empirical distinguisher at chance.
 zero-knowledge proof, and obtaining one is the principal open problem for which we invite peer review.
 
 We are equally explicit about spend authorisation. Spending a note is authorised by knowledge of its
-opening (its value and blinding). Recipient-exclusive notes need an owner key proved in the circuit, which is
-designed and not built.
+opening (its value and blinding). Recipient-exclusive notes need an owner key proved in the circuit, which is built but not independently reviewed, not released and not connected to any runtime (Section 10).
 
 **Status.** Version 2 of the construction is built: it is implemented and tested in the artifact repository.
 The confidential calls on the QBC network are being upgraded; the upgrade uses this revision together with the owner key of
@@ -92,14 +91,20 @@ releases of its crates) with its hiding FRI polynomial-commitment scheme, a quad
 base field for the challenges, and the Poseidon2 permutation for the Merkle commitments and the
 Fiat-Shamir challenger. Its FRI configuration is 56 queries at a blowup factor of eight with 16 bits of
 query proof of work. The proven (list-decoding) soundness level computed for the three circuits by the
-security calculator of Plonky3 0.6.1 is about 96 bits, classical (tests/security_level.rs). The same
-calculator gives about 83 bits without the proof of work, so grinding accounts for about 13 of the 96
-bits; a post-quantum level is not stated (Section 8).
+security calculator of Plonky3 0.6.1 is about 96 bits, classical (tests/security_level.rs); our own estimate of the initial batching term that the calculator omits, which is not a calculator
+result and has not been independently checked, puts it at about 90 to 92 bits for the transfer and 92 to 94
+for the two opening statements (Section 8). The same
+calculator gives about 83 bits without the proof of work (our estimate: 81 to 82), so grinding accounts for
+about 13 of the 96 bits; a post-quantum level is not stated (Section 8).
 
 **Field and hash.** The base field is the Goldilocks prime field with modulus p = 2^64 minus 2^32 plus 1.
 The in-circuit hash is Rescue-Prime (the Rp64_256 instance), a sponge with a state of twelve field
-elements, a rate of eight and a capacity of four, and seven rounds. Its low algebraic degree makes it
-efficient to express as constraints, which is why algebraic hashes are standard inside STARK circuits.
+elements, a rate of eight and a capacity of four, and seven rounds, as the Winterfell library ships it. It
+does not follow the Rescue-Prime specification [5] in every parameter: its seven rounds are one below what
+the specification's round rule gives for these parameters, its MDS matrix is not the specification's, and
+we could not reproduce its round constants from the specification's procedure (Sections 5.5 and 5.6). Its
+low algebraic degree makes it efficient to express as constraints, which is why algebraic hashes are
+standard inside STARK circuits.
 
 **Commitments.** A note commits to a value v and a blinding b as C = RescuePrime(v, b), a digest of four
 field elements (thirty-two bytes). On the prior path the blinding is one field element. In version 2 of
@@ -252,7 +257,7 @@ any accounting desync aborts the operation rather than silently minting.
 
 **Spend authority.** Spending a note is authorised by knowledge of its opening (its value and blinding).
 Recipient-exclusive notes need an owner key proved in the circuit, which is designed
-(docs/SPEND-AUTHORITY.md) and not built.
+(docs/SPEND-AUTHORITY.md) and is built but not independently reviewed, not released and not connected to any runtime (Section 10).
 
 The proof is generated on the prover's own device. A relayer that submits the transaction and pays the
 outer fee sees only commitments, a public fee, an opaque proof, and, for unshield, a destination that is
@@ -370,7 +375,8 @@ shield is authorised by an ML-DSA-87 signature over the spent output, the commit
 is prevented by the spent set: a re-submitted transfer fails because its inputs are no longer unspent.
 
 Spending a note is authorised by knowledge of its opening, as stated in Section 4. Recipient-exclusive
-notes need an owner key proved in the circuit, which is designed (docs/SPEND-AUTHORITY.md) and not built.
+notes need an owner key proved in the circuit, which is designed (docs/SPEND-AUTHORITY.md) and
+is built but not independently reviewed, not released and not connected to any runtime (Section 10).
 
 ### 5.4 Quantum resistance across layers
 
@@ -379,14 +385,17 @@ and it is not information-theoretic. Proof hiding rests on the hiding commitment
 parameters of Section 5.2. Soundness rests only on a collision-resistant hash. The shield is authorised by
 a lattice signature. None of these relies on a problem that Shor's algorithm solves. Authority to spend a
 note is knowledge of its opening, which involves no number-theoretic assumption either. Recipient-exclusive
-notes need an owner key proved in the circuit, which is designed and not built.
+notes need an owner key proved in the circuit, which is built but not independently reviewed, not released and not connected to any runtime (Section 10).
 
 ### 5.5 Recent algebraic cryptanalysis of the hash
 
-Every use of Rescue-Prime in the construction fixes the four capacity elements of the twelve-element state.
-The algebraic problem behind a collision or a preimage is therefore a constrained-input constrained-output
-(CICO) problem with four fixed elements on the full seven-round permutation of width twelve with S-box
-exponent seven, which we write CICO-4. We read four recent public papers on algebraic attacks against
+Rescue-Prime is used here as a sponge with a capacity of four elements on a twelve-element state, with seven
+rounds and S-box exponent seven. Algebraic attacks on such a sponge are modelled as constrained-input
+constrained-output (CICO) problems on its permutation. In the mapping of [14] (Appendix A.3), which its
+authors say "is not intended as an exhaustive list", a collision attack corresponds to fixing as many input
+and output elements as the capacity, (in, out) = (c, c), and a preimage attack to (c, r), or (c, dig) for a
+digest shorter than the rate. With a capacity of four and a four-element digest, both fix four input and
+four output elements; we write CICO-4 for these problems on the full permutation. We read four recent public papers on algebraic attacks against
 arithmetisation-oriented permutations [12-15] against this instance. This subsection is the authors'
 reading of those papers, not an independent review of the hash.
 
@@ -453,6 +462,62 @@ exploit a field of about 2^64 elements, where [14] assumes a field "large enough
 feasible to guess inputs" (Appendix A); and quantum algebraic attacks, which none of the four papers
 discusses. This is the authors' reading of public papers, not an independent audit.
 
+**The round count of the instance.** None of the four papers proposes a round count. The Rescue-Prime
+specification [5] sets the number of rounds by a rule (its Algorithm 7) with a floor of five rounds and a
+factor of 1.5, a 50 per cent margin. For the parameters of this instance (this field, width twelve,
+capacity four, exponent seven, 128 bits) our implementation of the rule gives 8 rounds (Section 5.6). The
+Winterfell library, whose Rp64_256 instance the construction uses, sets 7, and its source says so: "We set
+the number of rounds to 7, which implies a 40% security margin instead of the 50% margin used in the
+specifications (a 50% margin rounds up to 8 rounds)". The seven-round instance on which the published
+statements of this paper rest is therefore one round below what the specification's own rule gives for
+these parameters.
+
+### 5.6 Round constants and matrix of the hash instance
+
+The construction uses the Rp64_256 round constants and MDS matrix exactly as the Winterfell library ships
+them (winter-crypto 0.9.0); `plonky3/src/constants.rs` is a copy of the library's tables, and the script
+below checks that the two are identical. The library's source states that the round constants were
+"computed using algorithm 5" of the Rescue-Prime specification [5]. We tried to reproduce them. This
+subsection records that attempt.
+
+**What we did.** We implemented the specification's procedure for round constants (Algorithm 5):
+SHAKE-256 of the ASCII seed `Rescue-XLIX(p,m,capacity,security level)`, cut into chunks of one byte more
+than a field element, each chunk read little-endian and reduced modulo p. We also implemented its procedure
+for the MDS matrix (Algorithm 4) and its round rule (Algorithm 7). The text of the specification was not
+at hand when these were written: they were written from our knowledge of it and validated by exact
+reproduction of published instances that cite those procedures, so a comparison against the
+specification's text is still owed. With the parameters of the same library's RpJive64_256 instance (the
+same field, width eight, capacity four, 128 bits) our Algorithm 5 reproduces all 112 of its round constants
+exactly. Our Algorithm 4 reproduces all 144 entries of the MDS matrix of the library's Rp62_248 instance,
+whose source describes it as "Computed using algorithm 4". Our Algorithm 7 gives 8 rounds for the Rp64_256
+parameters, the figure the library's notes give for the specification's margin. This shows that our
+implementation follows the procedures where the library applied them.
+
+**What we found.** With the Rp64_256 parameters (the field 2^64 minus 2^32 plus 1, width twelve, capacity
+four, 128 bits) our Algorithm 5 reproduces 0 of the 168 round constants. A search over 1,267,200 seeds of
+the same form (width 1 to 32, capacity 0 to 32, security level 1 to 300, four moduli, chunks of eight and
+nine bytes) found no stream that begins with any of the 168 constants. About 960,000 further variants, tried
+by hand and not repeated by the script (big-endian chunks, SHAKE-128, chunks of ten and sixteen bytes, every
+byte offset, other names in the seed, spaces after the commas, the capacity in bits, seeds of one to five
+arguments in any order), also gave no match: about 2.2 million variations in all.
+
+**What this means.** We do not know how these round constants were generated. We have no evidence that
+they are weak. Constants of unknown derivation are a gap in provenance, not a break. The analysis of the
+construction does not depend on a special property of the constants beyond what the specification's
+analysis assumes of its constants. The matrix is a different case. It is a circulant matrix with small
+entries (first row 7, 23, 8, 26, 13, 10, 9, 7, 6, 22, 21, 8), and the library's notes say that "Instead of
+using Vandermonde matrices as a standard way of generating an MDS matrix as described in Rescue Prime paper,
+we use a methodology ... to find an MDS matrix with coefficients which are small powers of two in frequency
+domain". Its origin is documented, but it is not the specification's matrix. In short: round constants of
+unknown derivation, a matrix of documented derivation that is not the specification's, and a round count
+one below the specification's rule (Section 5.5). This version of the paper does not change the instance
+used by its published statements.
+
+The check is `docs/analysis/rescue_constants_check.py`. It needs the source of the winter-crypto 0.9.0
+crate (MIT licence, not included here; for example the copy Cargo places under
+`~/.cargo/registry/src/` when `plonky3/` is built), and it runs the three reproductions above as its
+self-check before it prints the results. The hand-tried variants are not in the script.
+
 ## 6. Adversarial review and remediation
 
 Version 1 of this construction went through internal adversarial review and internal reviewer passes.
@@ -492,7 +557,8 @@ formal proof, or a security reduction to a clearly stated assumption, is the mai
 peer review.
 
 Spending a note is authorised by knowledge of its opening. Recipient-exclusive notes need an owner key
-proved in the circuit, which is designed (docs/SPEND-AUTHORITY.md) and not built.
+proved in the circuit, which is designed (docs/SPEND-AUTHORITY.md) and built, but not independently
+reviewed, not released and not connected to any runtime (Section 10).
 
 The construction hides amounts. It does not hide which notes a transfer spends and creates: the input and
 output commitments are public inputs of the transfer.
@@ -502,7 +568,14 @@ by the security calculator of Plonky3 0.6.1 for the three circuits. It is a clas
 query proof of work, the same calculator gives about 83 bits without it, so about 13 of the 96 bits are
 grinding work rather than statistical soundness, the calculator omits the initial batching term of
 the committed columns (which would lower it by a few bits), and no post-quantum level (quantum random-oracle
-Fiat-Shamir, quantum collision search on the hash) is stated. Notes made under version 1 are not valid under
+Fiat-Shamir, quantum collision search on the hash) is stated. Our estimate of the omitted term, which is not
+a calculator result and has not yet been independently checked: if the term has the usual form for
+batching N functions with powers of one challenge, namely the calculator's own per-round folding error
+multiplied by N - 1, the level of the published transfer statement is about 90 to 92 bits with the proof of
+work and 81 to 82 without it, for N between 348 and 1,408, and that of the two opening statements about 92
+to 94 and 82 (`docs/analysis/batching_term_estimate.py`, which first reproduces the calculator's 96 and 83).
+N is not known exactly, and the form of the term is assumed. Until the term is bounded, the level we state
+is the calculator's 96 bits together with this estimate. Notes made under version 1 are not valid under
 version 2: the blinding is four field elements and the statements carry new domain tags, so the note format
 is not forward compatible. The version 2 proofs are several hundred kilobytes, and their fit
 within a runtime's limits is not established here. All reviews to date were internal; no independent review
@@ -514,7 +587,11 @@ until that upgrade is live.
 
 The hash rests on the hardness of a problem with four fixed elements on the full Rescue-Prime permutation of
 width twelve. We are not aware of a published analysis of that exact problem; Section 5.5 sets out what
-recent algebraic cryptanalysis covers, a proxy yardstick, and what it leaves open.
+recent algebraic cryptanalysis covers, a proxy yardstick, and what it leaves open. The seven-round Rp64_256
+instance used by the published statements is one round below what the specification's own round rule gives
+for its parameters (8), as the Winterfell library documents. Its round constants could not be reproduced from
+the specification's procedure, and we do not know how they were generated; its MDS matrix is documented by
+the library and is not the specification's (Section 5.6).
 
 On the prior path the provable output range is slightly below two to the sixty-second power because of an
 accumulator representation detail, which is far above supply and not a limitation in practice. Other
@@ -533,9 +610,47 @@ arithmetisation-oriented permutations has advanced quickly through resultant and
 the constrained-input constrained-output problem [12-15]; Section 5.5 relates it to our instance. Our contribution is to apply a hash-based,
 transparent, post-quantum proof system to confidential payments with a verifier designed to run in consensus,
 and to place both amount hiding and no-inflation soundness on hash-based assumptions on a sovereign chain.
-Spend authority that is exclusive to a recipient is designed and not built.
+Spend authority that is exclusive to a recipient is built but not independently reviewed or released
+(Section 10).
 
-## 10. Conclusion
+## 10. Work in progress: the spend statement
+
+Version 2.0.1 withdrew version 1's statement about who can spend a note, and Sections 4 and 5.3 give the
+property that holds for the statements of this paper: spending is authorised by knowledge of the note's
+opening. This section states the status of the replacement.
+
+**Status.** A replacement spend-authority statement is built: spending a note requires proof, in the
+circuit, of knowledge of an owner secret key, and the spend publishes a nullifier derived from that key and
+the note. It consists of a two-input spend, a single-input spend and a shield statement. It has had one
+internal cryptographic read. It is not independently reviewed, not released, and not connected to any
+runtime, and nothing on the QBC network uses it. The status of the confidential calls on the network is as
+given in the status note and in Appendix B.
+
+**Two design decisions a reader of this paper should know.**
+
+1. Its hash is Rescue-Prime with 12 rounds rather than 7, over the same field with the same width (twelve),
+   capacity (four) and exponent (seven), with the round constants and the MDS matrix generated by the
+   specification's procedures (Algorithms 5 and 4 of [5]) for those parameters, so that every constant has
+   a stated, repeatable origin. The specification's round rule gives 8 rounds for these parameters
+   (Sections 5.5 and 5.6); the Rp64_256 instance used by the published statements of this paper uses 7; the
+   work in progress uses 12, a margin we chose above the rule, not the output of any formula. The published
+   seven-round statements of this paper are unchanged.
+2. Its transfer statement binds the data that accompanies a transfer: a 32-byte value derived from that
+   data is part of the statement, so a proof verifies only together with the data it was made for.
+
+**Measured, on an unreviewed build.** On one machine (release build, single thread, two runs of 20
+proofs and 50 verifications per statement, the median of each run given), moving that build's hash from 7 to 12
+rounds did not move the proof size, the proving time, the native verification time, the constraint counts,
+the calculator's figures (96 bits with the proof of work, 83 without) or the hiding margin (12) outside the
+run-to-run spread. With 12 rounds the two-input spend proof was 661,829 and 661,725 bytes, proved in 291.3
+and 279.3 ms and verified natively in 12.49 and 12.60 ms; the single-input spend 550,750 and 550,623
+bytes, 209.1 and 217.3 ms, 10.34 and 10.58 ms; the shield 338,141 and 338,233 bytes, 104.5 and 96.1 ms,
+6.49 and 6.20 ms. These are measurements of an unreviewed build, not of a released artifact.
+
+The specification, code and test vectors of this work will be published in this repository with a further
+version of this paper once the 12-round build and its review are complete.
+
+## 11. Conclusion
 
 We have described a confidential transaction system whose amount hiding and no-inflation soundness rest on
 hash-based assumptions, and whose verifier is designed to run inside the chain runtime. Version 2 of the
@@ -543,7 +658,8 @@ construction is built and tested in the artifact repository. Soundness is argued
 closure of a field-wraparound inflation that we found and fixed. Amount hiding on the current path is
 supported by a counting argument that is enforced at build time and by test, and by an empirical
 distinguisher at chance; it is not formally proven. Spending a note is authorised by knowledge of its
-opening; recipient-exclusive notes need an owner key proved in the circuit, which is designed and not built. The
+opening; recipient-exclusive notes need an owner key proved in the circuit, which is built but not
+independently reviewed, not released and not connected to any runtime (Section 10). The
 confidential calls on the QBC network are being upgraded; the upgrade uses this revision together with the owner key of
 docs/SPEND-AUTHORITY.md, and the network should not be relied on for the properties described here
 until that upgrade is live. The principal open problem is a
@@ -845,8 +961,8 @@ Status at the date of this revision, in the four terms we use:
 | Item | Status |
 |---|---|
 | Version 2 circuits, provers and verifiers (`plonky3/`, release 0.2.0) | built |
-| Version 2 with the owner key on the QBC network | planned (after the owner key is built and reviewed); not live |
-| Owner key for recipient-exclusive notes (docs/SPEND-AUTHORITY.md) | designed |
+| Version 2 with the owner key on the QBC network | planned (after the owner key is reviewed and released); not live |
+| Owner key for recipient-exclusive notes (design note docs/SPEND-AUTHORITY.md; Section 10) | built; one internal cryptographic read; not independently reviewed, not released, not connected to any runtime; not used on the QBC network |
 | Formal zero-knowledge argument (Appendix A.7) | planned |
 | Independent review | planned |
 

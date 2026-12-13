@@ -11,6 +11,20 @@
   yardstick. Sections 8 and 9 and the references are updated to match.
 - `docs/analysis/cico1_yardstick.py`: evaluates the yardstick formulas and reproduces Table 3 of
   ePrint 2025/259 as a self-check. Standard library only.
+- Sections 2 and 8: beside the calculator's 96 bits, our estimate of the batching term the calculator
+  omits (about 90 to 92 bits for the transfer, 92 to 94 for the opening statements, 81 to 82 without
+  the proof of work). Not a calculator result; not independently checked.
+  `docs/analysis/batching_term_estimate.py` reproduces the calculator's 96 and 83 as its self-check.
+- New Section 5.6 and Sections 2, 5.5 and 8: the Rp64_256 instance's seven rounds are one below the
+  specification's round rule (8), as the Winterfell library documents; its MDS matrix is the library's,
+  not the specification's; its round constants could not be reproduced from the specification's
+  procedure (0 of 168; about 2.2 million variations), and their derivation is not known to us.
+  `docs/analysis/rescue_constants_check.py` (needs the winter-crypto 0.9.0 source) reproduces three
+  published instances as its self-check.
+- New Section 10: status of the replacement spend statement (built; one internal cryptographic read;
+  not independently reviewed, not released, not connected to any runtime) and two design decisions;
+  the Conclusion is now Section 11. Statements that the owner key is "designed and not built" are
+  updated throughout, and Appendix B.
 
 No change to the circuits, provers or verifiers.
 

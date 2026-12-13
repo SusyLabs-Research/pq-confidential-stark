@@ -19,8 +19,9 @@ Status words used here and in the paper: live, built, designed, planned.
   together with the owner key of `docs/SPEND-AUTHORITY.md`. The network should not be relied on for
   the properties described here until that upgrade is live.
 - Spend authority: spending a note is authorised by knowledge of its opening. Recipient-exclusive
-  notes need an owner key proved in the circuit, which is **designed**
-  (`docs/SPEND-AUTHORITY.md`), not built.
+  notes need an owner key proved in the circuit. A replacement statement is **built** but not
+  independently reviewed, not released and not in this repository (paper Section 10); the design
+  note is `docs/SPEND-AUTHORITY.md`.
 - Hiding is supported by a counting argument on the parameters and by empirical evidence. It is
   not formally proven. No independent review or third-party audit exists.
 
@@ -30,7 +31,7 @@ Status words used here and in the paper: live, built, designed, planned.
 |---|---|---|
 | `plonky3/` | 3.6, 5.2, A.7 (Track I), A.8 | The **current** construction, release 0.2.0, status built: the natively zero-knowledge path on Plonky3's hiding polynomial-commitment scheme. Opening, public-value opening, and 2-in/2-out transfer circuits, the `no_std` verifier, the prover, and the test, fuzz and empirical suite. |
 | `masking/` | 3.2, 5.1, 5.2, A.1 to A.7 (Track II) | The **prior** construction: the Winterfell STARK with the trace-masking hiding layer. Retained because the paper analyses it (the soundness argument and the formal zero-knowledge proof plan), including the mechanised masking-margin count (milestone M1) and the empirical witness-indistinguishability battery. |
-| `docs/` | 4, 5.2, 5.3, 5.5, 7 | `FIX-EVIDENCE.md`: measured results for release 0.2.0. `SPEND-AUTHORITY.md`: design note for the owner key. `analysis/cico1_yardstick.py`: the proxy yardstick figures of Section 5.5. |
+| `docs/` | 4, 5.2, 5.3, 5.5, 7 | `FIX-EVIDENCE.md`: measured results for release 0.2.0. `SPEND-AUTHORITY.md`: design note for the owner key. `analysis/`: the scripts of Sections 5.5 (`cico1_yardstick.py`), 5.6 (`rescue_constants_check.py`) and 8 (`batching_term_estimate.py`). |
 
 ## Reproduce
 
@@ -59,6 +60,14 @@ cd masking && cargo run --release --bin zk_evidence  # full empirical battery
 # Section 5.5 yardstick figures and the self-check against Table 3 of ePrint 2025/259
 # (Python 3, standard library only).
 python3 -I docs/analysis/cico1_yardstick.py
+
+# Section 8 batching-term ESTIMATE (not a calculator result), after reproducing the calculator's 96 and 83.
+python3 -I docs/analysis/batching_term_estimate.py
+
+# Section 5.6 round-constant procedure check. Needs the winter-crypto 0.9.0 crate source (MIT, not
+# included), e.g. the copy Cargo places under ~/.cargo/registry/src/*/winter-crypto-0.9.0 after
+# building plonky3/. --search adds the 1,267,200-seed search (a few seconds to minutes).
+python3 -I docs/analysis/rescue_constants_check.py <path to winter-crypto-0.9.0> --search
 ```
 
 ### Tests in `plonky3/tests`
