@@ -641,7 +641,8 @@ given in the status note and in Appendix B.
 **Measured, on an unreviewed build.** On one machine (release build, single thread, two runs of 20
 proofs and 50 verifications per statement, the median of each run given), moving that build's hash from 7 to 12
 rounds did not move the proof size, the proving time, the native verification time, the constraint counts,
-the calculator's figures (96 bits with the proof of work, 83 without) or the hiding margin (12) outside the
+the calculator's figures (96 bits with the proof of work, 83 without; the calculator has no batching term,
+Section 8) or the hiding margin (12) outside the
 run-to-run spread. With 12 rounds the two-input spend proof was 661,829 and 661,725 bytes, proved in 291.3
 and 279.3 ms and verified natively in 12.49 and 12.60 ms; the single-input spend 550,750 and 550,623
 bytes, 209.1 and 217.3 ms, 10.34 and 10.58 ms; the shield 338,141 and 338,233 bytes, 104.5 and 96.1 ms,
