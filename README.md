@@ -2,7 +2,7 @@
 
 Reference implementations and test artifacts for the paper **"Post-Quantum Confidential
 Transactions with In-Runtime STARK Verification on a Sovereign Layer-1"** (`PAPER.md`, version
-2.0.0). Repository: <https://github.com/SusyLabs-Research/pq-confidential-stark>.
+2.1.0). Repository: <https://github.com/SusyLabs-Research/pq-confidential-stark>.
 
 This repository exists so the paper's claims can be inspected and reproduced. It contains the
 zero-knowledge constructions, their verifiers, the test vectors, and the empirical batteries
@@ -30,7 +30,7 @@ Status words used here and in the paper: live, built, designed, planned.
 |---|---|---|
 | `plonky3/` | 3.6, 5.2, A.7 (Track I), A.8 | The **current** construction, release 0.2.0, status built: the natively zero-knowledge path on Plonky3's hiding polynomial-commitment scheme. Opening, public-value opening, and 2-in/2-out transfer circuits, the `no_std` verifier, the prover, and the test, fuzz and empirical suite. |
 | `masking/` | 3.2, 5.1, 5.2, A.1 to A.7 (Track II) | The **prior** construction: the Winterfell STARK with the trace-masking hiding layer. Retained because the paper analyses it (the soundness argument and the formal zero-knowledge proof plan), including the mechanised masking-margin count (milestone M1) and the empirical witness-indistinguishability battery. |
-| `docs/` | 4, 5.2, 5.3, 7 | `FIX-EVIDENCE.md`: measured results for release 0.2.0. `SPEND-AUTHORITY.md`: design note for the owner key. |
+| `docs/` | 4, 5.2, 5.3, 5.5, 7 | `FIX-EVIDENCE.md`: measured results for release 0.2.0. `SPEND-AUTHORITY.md`: design note for the owner key. `analysis/cico1_yardstick.py`: the proxy yardstick figures of Section 5.5. |
 
 ## Reproduce
 
@@ -55,6 +55,10 @@ cd plonky3 && cargo build --lib --target wasm32-unknown-unknown --no-default-fea
 cd masking && cargo test --release
 cd masking && cargo run --release --bin zk_leakage   # empirical held-out distinguisher (Appendix A.6)
 cd masking && cargo run --release --bin zk_evidence  # full empirical battery
+
+# Section 5.5 yardstick figures and the self-check against Table 3 of ePrint 2025/259
+# (Python 3, standard library only).
+python3 -I docs/analysis/cico1_yardstick.py
 ```
 
 ### Tests in `plonky3/tests`

@@ -3,8 +3,8 @@ title: "Post-Quantum Confidential Transactions with In-Runtime STARK Verificatio
 slug: "pq-confidential-stark"
 authors: "Ash Brown, SusyLabs Research"
 date: "2026-06-29"
-revised: "2026-12-10"
-version: "2.0.2 (preprint, for peer review)"
+revised: "2026-12-13"
+version: "2.1.0 (preprint, for peer review)"
 status: "preprint"
 ---
 

@@ -1,5 +1,19 @@
 # Changelog
 
+## Paper 2.1.0 (13 December 2026), text and one analysis script
+
+- Correction, Sections 2 and 8: versions 2.0.0 to 2.0.2 said 16 of the about 96 proven bits are
+  grinding work. 16 bits is the configured query proof of work; the same Plonky3 0.6.1 calculator
+  gives about 83 bits without it, so grinding accounts for about 13 of the 96 bits. The 0.2.0 entry
+  below carries the earlier wording.
+- New Section 5.5: recent algebraic cryptanalysis of the hash (IACR ePrint 2024/886, 2025/259,
+  2025/2040, 2026/1281), what it covers and does not cover for this instance, and a CICO-1 proxy
+  yardstick. Sections 8 and 9 and the references are updated to match.
+- `docs/analysis/cico1_yardstick.py`: evaluates the yardstick formulas and reproduces Table 3 of
+  ePrint 2025/259 as a self-check. Standard library only.
+
+No change to the circuits, provers or verifiers.
+
 ## Paper 2.0.1 (9 December 2026), text only
 
 - Appendix A.8: version 1's statement about who can spend a note is withdrawn, alongside the hiding claim.
