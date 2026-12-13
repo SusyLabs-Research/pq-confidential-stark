@@ -381,6 +381,77 @@ a lattice signature. None of these relies on a problem that Shor's algorithm sol
 note is knowledge of its opening, which involves no number-theoretic assumption either. Recipient-exclusive
 notes need an owner key proved in the circuit, which is designed and not built.
 
+### 5.5 Recent algebraic cryptanalysis of the hash
+
+Every use of Rescue-Prime in the construction fixes the four capacity elements of the twelve-element state.
+The algebraic problem behind a collision or a preimage is therefore a constrained-input constrained-output
+(CICO) problem with four fixed elements on the full seven-round permutation of width twelve with S-box
+exponent seven, which we write CICO-4. We read four recent public papers on algebraic attacks against
+arithmetisation-oriented permutations [12-15] against this instance. This subsection is the authors'
+reading of those papers, not an independent review of the hash.
+
+**What the papers attack.**
+
+- Yang, Zheng, Yang, Liu and Tang [12] solve CICO with one fixed element (CICO-1) on Rescue-Prime with three
+  branches and S-box exponent three, over the prime 2^64 minus 59 of the Ethereum Foundation challenge, by
+  iterated resultants. The full instance has 11 rounds. They solve 4 rounds in practice in 885.5 seconds and
+  5 rounds in about one day (Sections 3.2 and 4.4, Table 5); 6 to 8 rounds are estimates (Tables 2 and 4).
+- Bariant, Boeuf, Briaud, Hostettler, Oygarden and Raddum [13] improve the resultant attack on CICO-1. On
+  Rescue they treat three branches and exponent three. In practice, over a 55-bit prime, they reach 6 of 18
+  rounds, in 2 days 4 hours with 570 GB of memory (Table 6). Their estimate for the full 18-round variant at
+  the 128-bit level is 137 bits (Table 3), and they report breaking the 512-bit variant (abstract).
+- Bak, Bariant, Boeuf, Briaud, Oygarden and Phanse [14] extend efficient Groebner-basis computation from
+  CICO-1 to CICO with several fixed elements (CICO-k). The framework applies to Poseidon, Neptune and
+  XHash8, with looser bounds for Griffin and ArionHash (abstract). XHash8 is derived from Rescue-Prime
+  Optimized and has the same field (Goldilocks), width (12), capacity (4) and exponent (7) as our instance,
+  but some of its nonlinear layers act on 8 of the 12 elements only (Section 4.1). Its experiments use
+  reduced versions with exponent three (Table 7).
+- Bak, Bariant, Hostettler and Neiger [15] give a CICO-2 attack, applied to Anemoi and Griffin, and a
+  start-from-the-middle CICO-1 attack, applied to Rescue with three branches (Section 5.2). In practice, on
+  a 55-bit prime with exponent three, the reach on Rescue stays at 6 rounds, now in 22 hours 17 minutes with
+  295 GB (Table 3). Their estimates for full-round width-three Rescue are 112 bits for exponent three at
+  18 rounds and 131 bits for exponent seven at 12 rounds, against a 128-bit claim (Table 1).
+
+**What none of them covers.** We are not aware of a published attack on, or cost formula for, CICO-4 on a
+full Rescue-Prime permutation of width twelve, and none of the four papers gives one. Three of them treat
+CICO-1 on width three. The fourth [14] is the only one on CICO-k, and it excludes this permutation in terms:
+"It is for that reason that our framework directly applies to XHash8, and not to its siblings Rescue,
+Rescue-Prime, RPO and XHash12" (Section 4.1). Its abstract states: "While our results do not threaten the
+security of any full-round hash function, they provide new insights into the security of these primitives
+under more general CICO problems." It also states that for the other three papers "the condition out = 1
+... is a requirement for the applicability of their attacks and no straightforward adaptation exists for
+larger out values" (Section 2.1), and that "for smaller fields, such as 64 or 31-bit prime fields, a larger
+capacity is required for guaranteeing 128 bits of security. In this setting, a study of the CICO-k problem
+for k > 1 is more relevant for assessing the security of the hash function" (Section 1).
+
+**Yardstick (a proxy, not the cost of the problem this construction relies on).** As an orientation only,
+we evaluate the published CICO-1 cost formulas at width t = 12, exponent alpha = 7 and r = 7 rounds. The
+formula of [13] for alpha above three (Section 5.1, the bound after Equation (9)) is
+d (2 alpha - 1)^(n+1) (n + 1) alpha log(alpha) log(D) log(log(D)) with D = alpha d (2 alpha - 1)^(n+1),
+where for Rescue n = t (r - 1) and d = 1 (Section 5.4); with n = 72 it gives about 2^292 field
+multiplications for CICO-1, which is a proxy and not the cost of CICO-4. The formula of [15] (Section 5.2) has
+ideal degree D_I = alpha^(t (r - 1) + 1), here 7^73, about 2^205, and leading term
+D_I^((4 omega - 2) / (3 omega - 1)), which with omega = 2.81 (as in its Table 1) is about 2^255 for CICO-1,
+again a proxy and not the cost of CICO-4. Both evaluations take the hidden constants as one, take logarithms
+to base two, and assume that the one-round bypass and the degree behaviour the authors describe for width
+three carry over to width twelve; the authors applied these formulas to width three only. On a field of
+about 2^64 elements a single fixed element is not the relevant problem in any case, so these figures are not
+attack costs on the construction; they show only that, on these formulas, the easier one-element problem
+at our width and exponent stays far above 2^128 at seven rounds. The script
+`docs/analysis/cico1_yardstick.py` evaluates both formulas and reproduces Table 3 of [13] as a self-check.
+
+**Limits of this reading.** There is no published analysis of CICO-4 on this permutation, so the cost of
+the problem the construction relies on is not known from the literature, and an attack designed for four
+fixed elements could use structure that CICO-1 attacks do not. The attacks on small instances have improved
+from paper to paper: for width-three Rescue with exponent three at 18 rounds, the 128-bit design target
+became 137 bits in [13] and 112 bits in [15], and for exponent seven at 12 rounds the estimate went from
+145 bits [13] (as listed in Table 1 of [15]) to 131 bits [15]. Three questions are not covered by these
+papers: recovering a short secret part of a hash input when the rest of the input is known, which gives an
+overdetermined system and which [14] places out of scope (Appendix A.1); guess-and-determine attacks that
+exploit a field of about 2^64 elements, where [14] assumes a field "large enough that it will not be
+feasible to guess inputs" (Appendix A); and quantum algebraic attacks, which none of the four papers
+discusses. This is the authors' reading of public papers, not an independent audit.
+
 ## 6. Adversarial review and remediation
 
 Version 1 of this construction went through internal adversarial review and internal reviewer passes.
@@ -440,6 +511,10 @@ The confidential calls on the QBC network are being upgraded; the upgrade uses t
 docs/SPEND-AUTHORITY.md, and the network should not be relied on for the properties described here
 until that upgrade is live.
 
+The hash rests on the hardness of a problem with four fixed elements on the full Rescue-Prime permutation of
+width twelve. We are not aware of a published analysis of that exact problem; Section 5.5 sets out what
+recent algebraic cryptanalysis covers, a proxy yardstick, and what it leaves open.
+
 On the prior path the provable output range is slightly below two to the sixty-second power because of an
 accumulator representation detail, which is far above supply and not a limitation in practice. Other
 confidential paths on the network are outside the scope of this paper.
@@ -452,7 +527,9 @@ discrete-logarithm soundness assumption. Monero's RingCT and Mimblewimble adopt 
 machinery. Zerocash and the Sapling protocol of Zcash use zk-SNARKs over pairing-friendly curves, which give
 succinct proofs but require a trusted setup and rest on assumptions that are not post-quantum. Hash-based
 proof systems, namely STARKs and the FRI low-degree test, provide transparent setup and plausibly
-post-quantum soundness, and have been used for scaling rollups. Our contribution is to apply a hash-based,
+post-quantum soundness, and have been used for scaling rollups. Algebraic cryptanalysis of
+arithmetisation-oriented permutations has advanced quickly through resultant and Groebner-basis attacks on
+the constrained-input constrained-output problem [12-15]; Section 5.5 relates it to our instance. Our contribution is to apply a hash-based,
 transparent, post-quantum proof system to confidential payments with a verifier designed to run in consensus,
 and to place both amount hiding and no-inflation soundness on hash-based assumptions on a sovereign chain.
 Spend authority that is exclusive to a recipient is designed and not built.
@@ -489,6 +566,14 @@ we invite peer review.
 9. NIST. FIPS 204: Module-Lattice-Based Digital Signature Standard (ML-DSA / CRYSTALS-Dilithium). 2024.
 10. Winterfell: a STARK prover and verifier (Rust). Open-source library.
 11. Plonky3: a toolkit for polynomial IOPs (Rust). Open-source library.
+12. H.-S. Yang, Q.-X. Zheng, J. Yang, Q.-F. Liu, D. Tang. A New Security Evaluation Method Based on Resultant
+    for Arithmetic-Oriented Algorithms. IACR ePrint 2024/886.
+13. A. Bariant, A. Boeuf, P. Briaud, M. Hostettler, M. Oygarden, H. Raddum. Improved Resultant Attack against
+    Arithmetization-Oriented Primitives. IACR ePrint 2025/259.
+14. A. Bak, A. Bariant, A. Boeuf, P. Briaud, M. Oygarden, A. Phanse. The CheapLunch attack: Extending
+    Efficient Groebner Basis Computation on AO Primitives to CICO-k. IACR ePrint 2025/2040.
+15. A. Bak, A. Bariant, M. Hostettler, V. Neiger. Resultants Meet Resultant: Improving CICO-1 and CICO-2
+    Attacks on ZK-Friendly Permutations. IACR ePrint 2026/1281.
 
 ## Appendix A: Toward a formal zero-knowledge proof of the masking construction
 
