@@ -410,7 +410,8 @@ reading of those papers, not an independent review of the hash.
   start-from-the-middle CICO-1 attack, applied to Rescue with three branches (Section 5.2). In practice, on
   a 55-bit prime with exponent three, the reach on Rescue stays at 6 rounds, now in 22 hours 17 minutes with
   295 GB (Table 3). Their estimates for full-round width-three Rescue are 112 bits for exponent three at
-  18 rounds and 131 bits for exponent seven at 12 rounds, against a 128-bit claim (Table 1).
+  18 rounds and 131 bits for exponent seven at its full 128-bit round number, against a 128-bit claim
+  (Table 1).
 
 **What none of them covers.** We are not aware of a published attack on, or cost formula for, CICO-4 on a
 full Rescue-Prime permutation of width twelve, and none of the four papers gives one. Three of them treat
@@ -432,7 +433,7 @@ where for Rescue n = t (r - 1) and d = 1 (Section 5.4); with n = 72 it gives abo
 multiplications for CICO-1, which is a proxy and not the cost of CICO-4. The formula of [15] (Section 5.2) has
 ideal degree D_I = alpha^(t (r - 1) + 1), here 7^73, about 2^205, and leading term
 D_I^((4 omega - 2) / (3 omega - 1)), which with omega = 2.81 (as in its Table 1) is about 2^255 for CICO-1,
-again a proxy and not the cost of CICO-4. Both evaluations take the hidden constants as one, take logarithms
+again a proxy and not the cost of CICO-4. Both evaluations take the factors hidden in the O-notation as one, take logarithms
 to base two, and assume that the one-round bypass and the degree behaviour the authors describe for width
 three carry over to width twelve; the authors applied these formulas to width three only. On a field of
 about 2^64 elements a single fixed element is not the relevant problem in any case, so these figures are not
@@ -444,7 +445,7 @@ at our width and exponent stays far above 2^128 at seven rounds. The script
 the problem the construction relies on is not known from the literature, and an attack designed for four
 fixed elements could use structure that CICO-1 attacks do not. The attacks on small instances have improved
 from paper to paper: for width-three Rescue with exponent three at 18 rounds, the 128-bit design target
-became 137 bits in [13] and 112 bits in [15], and for exponent seven at 12 rounds the estimate went from
+became 137 bits in [13] and 112 bits in [15], and for exponent seven at its full 128-bit round number the estimate went from
 145 bits [13] (as listed in Table 1 of [15]) to 131 bits [15]. Three questions are not covered by these
 papers: recovering a short secret part of a hash input when the rest of the input is known, which gives an
 overdetermined system and which [14] places out of scope (Appendix A.1); guess-and-determine attacks that
