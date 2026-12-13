@@ -12,6 +12,8 @@ status: "preprint"
 
 *Revision note, 8 December 2026 (version 2.0.0): this version revises the construction on the natively zero-knowledge path and corrects statements in version 1 about its hiding and its authorisation properties. The reviews that led to this revision were internal.*
 
+*Revision note, 13 December 2026 (version 2.1.0): versions 2.0.0 to 2.0.2 said that 16 of the about 96 proven soundness bits are grinding work. That is the configured proof of work, not its share of the level: the same calculator gives about 83 bits without the proof of work, so grinding accounts for about 13 bits. Sections 2 and 8 are corrected. This version also adds Section 5.5 on recent algebraic cryptanalysis of the hash.*
+
 ## Abstract
 
 We present a confidential transaction system for a sovereign, post-quantum Layer-1 blockchain, designed so
@@ -90,8 +92,9 @@ releases of its crates) with its hiding FRI polynomial-commitment scheme, a quad
 base field for the challenges, and the Poseidon2 permutation for the Merkle commitments and the
 Fiat-Shamir challenger. Its FRI configuration is 56 queries at a blowup factor of eight with 16 bits of
 query proof of work. The proven (list-decoding) soundness level computed for the three circuits by the
-security calculator of Plonky3 0.6.1 is about 96 bits, classical, of which 16 bits are grinding work
-(tests/security_level.rs); a post-quantum level is not stated (Section 8).
+security calculator of Plonky3 0.6.1 is about 96 bits, classical (tests/security_level.rs). The same
+calculator gives about 83 bits without the proof of work, so grinding accounts for about 13 of the 96
+bits; a post-quantum level is not stated (Section 8).
 
 **Field and hash.** The base field is the Goldilocks prime field with modulus p = 2^64 minus 2^32 plus 1.
 The in-circuit hash is Rescue-Prime (the Rp64_256 instance), a sponge with a state of twelve field
@@ -423,8 +426,9 @@ The construction hides amounts. It does not hide which notes a transfer spends a
 output commitments are public inputs of the transfer.
 
 The soundness level of the version 2 FRI configuration is about 96 bits proven (list decoding), as computed
-by the security calculator of Plonky3 0.6.1 for the three circuits. It is a classical figure: 16 of the 96
-bits are grinding work rather than statistical soundness, the calculator omits the initial batching term of
+by the security calculator of Plonky3 0.6.1 for the three circuits. It is a classical figure: the configuration has 16 bits of
+query proof of work, the same calculator gives about 83 bits without it, so about 13 of the 96 bits are
+grinding work rather than statistical soundness, the calculator omits the initial batching term of
 the committed columns (which would lower it by a few bits), and no post-quantum level (quantum random-oracle
 Fiat-Shamir, quantum collision search on the hash) is stated. Notes made under version 1 are not valid under
 version 2: the blinding is four field elements and the statements carry new domain tags, so the note format
