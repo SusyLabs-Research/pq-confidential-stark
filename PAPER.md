@@ -4,9 +4,14 @@ slug: "pq-confidential-stark"
 authors: "Ash Brown, SusyLabs Research"
 date: "2026-06-29"
 revised: "2026-12-13"
+noted: "2026-12-21"
 version: "2.1.0 (preprint, for peer review)"
 status: "preprint"
 ---
+
+*Note, 21 Dec 2026: "sovereign Layer-1" in this paper means the QBC network runs as its own chain. It is governed and permissioned today (approved validators); the title is unchanged as published.*
+
+*Version 2.1.0. Canonical text, code and tests for peer review: <https://github.com/SusyLabs-Research/pq-confidential-stark>.*
 
 *Revision note, 10 November 2026: an earlier version of this paper said the runtime integration and the value-bearing promotion followed an independent review, that a third round of three independent expert reviews was commissioned, and that the prior construction's soundness was audited. No independent review has been performed yet. Reviews to date were internal: our own adversarial self-review, two internal reviewer passes, and a third internal round of three reviews. No third-party audit exists.*
 

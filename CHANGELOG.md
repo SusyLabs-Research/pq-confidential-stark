@@ -1,5 +1,13 @@
 # Changelog
 
+## Repository housekeeping (21 December 2026), no code or result changes
+
+- `PAPER.md`: adds the dated note of 21 December 2026 from susylabs.com ("sovereign Layer-1" means the
+  QBC network runs as its own chain; governed and permissioned today). Text otherwise unchanged.
+- Adds `CITATION.cff`, `SECURITY.md` (security@susylabs.com) and `LICENSE-PAPER` (CC BY 4.0 for the
+  paper text and prose; code stays MIT). `masking/LICENSE` copyright line aligned to SusyLabs Pty Ltd.
+- README: status line, paper link and citation section.
+
 ## Paper 2.1.0 (13 December 2026), text and one analysis script
 
 - Correction, Sections 2 and 8: versions 2.0.0 to 2.0.2 said 16 of the about 96 proven bits are

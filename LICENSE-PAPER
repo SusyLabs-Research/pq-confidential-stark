@@ -1,0 +1,14 @@
+Paper text and documentation prose
+
+Copyright (c) 2026 SusyLabs Pty Ltd (ACN 698 899 008)
+
+PAPER.md and the prose in docs/*.md are licensed under the Creative Commons Attribution 4.0
+International licence (CC BY 4.0).
+Full text: https://creativecommons.org/licenses/by/4.0/legalcode
+
+Attribution: Ash Brown, SusyLabs Research, "Post-Quantum Confidential Transactions with In-Runtime
+STARK Verification on a Sovereign Layer-1", preprint, version 2.1.0, 2026,
+https://susylabs.com/papers/pq-confidential-stark
+
+Code in this repository (plonky3/, masking/, docs/analysis/*.py) is licensed under the MIT licence
+(LICENSE).

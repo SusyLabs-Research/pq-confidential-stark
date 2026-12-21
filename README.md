@@ -1,5 +1,7 @@
 # pq-confidential-stark: peer-review artifacts
 
+**Status: Preprint, open for peer review; not yet peer reviewed.** Paper: <https://susylabs.com/papers/pq-confidential-stark>
+
 Reference implementations and test artifacts for the paper **"Post-Quantum Confidential
 Transactions with In-Runtime STARK Verification on a Sovereign Layer-1"** (`PAPER.md`, version
 2.1.0). Repository: <https://github.com/SusyLabs-Research/pq-confidential-stark>.
@@ -109,8 +111,26 @@ all deployment, infrastructure, and key material.
 ## Contact and peer review
 
 Reviews, questions and findings: research@susylabs.com (SusyLabs Research). For anything
-security-sensitive, please write there rather than opening a public issue.
+security-sensitive, write to security@susylabs.com rather than opening a public issue (`SECURITY.md`).
+
+## Related SusyLabs research
+
+The other SusyLabs Research repositories are `masked-trace-stark-zk` (the zero-knowledge proof roadmap for this construction) and `vqe-useful-work`. The full list of papers, and of the work
+in progress with its status (live, built, designed or planned), is on the
+[organisation page](https://github.com/SusyLabs-Research) and at
+[susylabs.com/research](https://susylabs.com/research).
+
+## Cite
+
+```
+Ash Brown. "Post-Quantum Confidential Transactions with In-Runtime STARK Verification on a Sovereign Layer-1". SusyLabs Research, preprint, version 2.1.0, 2026.
+https://susylabs.com/papers/pq-confidential-stark
+```
+
+Machine-readable metadata is in `CITATION.cff` (GitHub shows a "Cite this repository" button).
+Security-sensitive findings: see `SECURITY.md` (security@susylabs.com).
 
 ## Licence
 
-MIT (`LICENSE`).
+Code: MIT (`LICENSE`, and `masking/LICENSE`). Paper text (`PAPER.md`) and documentation prose
+(`docs/*.md`): CC BY 4.0 (`LICENSE-PAPER`). Copyright SusyLabs Pty Ltd.

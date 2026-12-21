@@ -1,0 +1,25 @@
+cff-version: 1.2.0
+message: "If you use this work, please cite the paper."
+title: "Post-Quantum Confidential Transactions with In-Runtime STARK Verification on a Sovereign Layer-1"
+type: software
+authors:
+  - family-names: Brown
+    given-names: Ash
+    affiliation: "SusyLabs Research"
+version: "2.1.0"
+date-released: "2026-12-13"
+url: "https://susylabs.com/papers/pq-confidential-stark"
+repository-code: "https://github.com/SusyLabs-Research/pq-confidential-stark"
+license: ["MIT", "CC-BY-4.0"]
+keywords: ["post-quantum confidential transactions", "zero-knowledge STARK", "Plonky3", "hash-based commitments"]
+preferred-citation:
+  type: article
+  title: "Post-Quantum Confidential Transactions with In-Runtime STARK Verification on a Sovereign Layer-1"
+  authors:
+    - family-names: Brown
+      given-names: Ash
+      affiliation: "SusyLabs Research"
+  year: 2026
+  version: "2.1.0"
+  status: preprint
+  url: "https://susylabs.com/papers/pq-confidential-stark"
