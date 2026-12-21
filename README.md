@@ -58,6 +58,12 @@ test tests::masking_margin_is_positive_and_matches_paper ... ok
 test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 48 filtered out
 ```
 
+Known flake: `zk_leakage_p3` draws fresh randomness each run and fails when the held-out
+accuracy (72 test proofs) lands more than 0.15 from 0.5. With no leak that happens about 1% of the time
+(estimate: binomial standard deviation 0.059, bound 2.5 sigma). CI run 50827097774 saw 0.347, below
+chance, so no signal; its re-run passed. A larger sample can be set with the `P3_PER` environment
+variable (default 120 per class).
+
 The paper's `file:line` citations are pinned to commit `21ab871`; to check the code exactly as cited,
 run `git checkout 21ab871` first (its plonky3 suite has 16 tests).
 
