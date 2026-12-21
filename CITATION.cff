@@ -9,11 +9,11 @@ authors:
 contact:
   - name: "SusyLabs Research"
     email: research@susylabs.com
-version: "2.1.0"
+version: "2.1.1"
 date-released: "2026-12-13"
 url: "https://susylabs.com/papers/pq-confidential-stark"
 repository-code: "https://github.com/SusyLabs-Research/pq-confidential-stark"
-license: ["MIT", "CC-BY-4.0"]
+license: MIT
 keywords: ["post-quantum confidential transactions", "zero-knowledge STARK", "Plonky3", "hash-based commitments"]
 preferred-citation:
   type: article
@@ -23,6 +23,6 @@ preferred-citation:
       given-names: Ash
       affiliation: "SusyLabs Research"
   year: 2026
-  version: "2.1.0"
+  version: "2.1.1"
   status: preprint
   url: "https://susylabs.com/papers/pq-confidential-stark"
