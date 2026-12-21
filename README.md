@@ -169,7 +169,7 @@ security-sensitive, write to research@susylabs.com rather than opening a public 
 
 ## Related SusyLabs research
 
-The other SusyLabs Research repositories are [masked-trace-stark-zk](https://github.com/SusyLabs-Research/masked-trace-stark-zk) (the zero-knowledge proof roadmap for this construction) and vqe-useful-work (paper: [susylabs.com/papers/vqe-useful-work-consensus](https://susylabs.com/papers/vqe-useful-work-consensus); artefacts to be published). The full list of papers, and of the work
+The other SusyLabs Research repositories are [masked-trace-stark-zk](https://github.com/SusyLabs-Research/masked-trace-stark-zk) (the zero-knowledge proof roadmap for this construction) and [vqe-useful-work](https://github.com/SusyLabs-Research/vqe-useful-work) (reproduction code for the VQE useful-work paper). The full list of papers, and of the work
 in progress with its status (live, built, designed or planned), is on the
 [organisation page](https://github.com/SusyLabs-Research) and at
 [susylabs.com/research](https://susylabs.com/research).

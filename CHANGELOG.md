@@ -2,6 +2,8 @@
 
 ## 22 December 2026 (repository only; paper unchanged)
 
+- vqe-useful-work is now public: link changed to https://github.com/SusyLabs-Research/vqe-useful-work.
+
 - README: one-line summary, badges, "What this is", quick start with measured output, paper-section
   to command map, BibTeX with the concept DOI. The vqe-useful-work link now points at the paper page
   (artefacts to be published).
