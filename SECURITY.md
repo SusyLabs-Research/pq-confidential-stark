@@ -7,7 +7,7 @@ infrastructure code and no deployment configuration.
 
 - Errors in a proof, a figure or a citation: open an issue in this repository.
 - Anything that could put funds or users of a deployed system at risk: email
-  **security@susylabs.com** first and allow us time to respond before publishing details.
+  **research@susylabs.com** first and allow us time to respond before publishing details.
   Please do not open a public issue for these.
 
 We credit every confirmed finding by name (unless you ask us not to) and record it in the paper's

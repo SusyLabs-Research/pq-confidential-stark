@@ -6,6 +6,9 @@ authors:
   - family-names: Brown
     given-names: Ash
     affiliation: "SusyLabs Research"
+contact:
+  - name: "SusyLabs Research"
+    email: research@susylabs.com
 version: "2.1.0"
 date-released: "2026-12-13"
 url: "https://susylabs.com/papers/pq-confidential-stark"

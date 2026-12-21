@@ -4,7 +4,7 @@
 
 - `PAPER.md`: adds the dated note of 21 December 2026 from susylabs.com ("sovereign Layer-1" means the
   QBC network runs as its own chain; governed and permissioned today). Text otherwise unchanged.
-- Adds `CITATION.cff`, `SECURITY.md` (security@susylabs.com) and `LICENSE-PAPER` (CC BY 4.0 for the
+- Adds `CITATION.cff`, `SECURITY.md` (research@susylabs.com) and `LICENSE-PAPER` (CC BY 4.0 for the
   paper text and prose; code stays MIT). `masking/LICENSE` copyright line aligned to SusyLabs Pty Ltd.
 - README: status line, paper link and citation section.
 

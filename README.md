@@ -111,7 +111,7 @@ all deployment, infrastructure, and key material.
 ## Contact and peer review
 
 Reviews, questions and findings: research@susylabs.com (SusyLabs Research). For anything
-security-sensitive, write to security@susylabs.com rather than opening a public issue (`SECURITY.md`).
+security-sensitive, write to research@susylabs.com rather than opening a public issue (`SECURITY.md`).
 
 ## Related SusyLabs research
 
@@ -128,7 +128,7 @@ https://susylabs.com/papers/pq-confidential-stark
 ```
 
 Machine-readable metadata is in `CITATION.cff` (GitHub shows a "Cite this repository" button).
-Security-sensitive findings: see `SECURITY.md` (security@susylabs.com).
+Security-sensitive findings: see `SECURITY.md` (research@susylabs.com).
 
 ## Licence
 
