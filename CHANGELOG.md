@@ -1,5 +1,15 @@
 # Changelog
 
+## 22 December 2026 (repository only; paper unchanged)
+
+- README: one-line summary, badges, "What this is", quick start with measured output, paper-section
+  to command map, BibTeX with the concept DOI. The vqe-useful-work link now points at the paper page
+  (artefacts to be published).
+- Adds continuous integration: plonky3 tests, the masking-margin test (M1) and the analysis scripts,
+  actions pinned by commit SHA.
+- Release v2.1.0 (failed Zenodo archive) marked superseded by v2.1.1; v2.1.1 now carries the paper,
+  a source archive and SHA-256 checksums as assets.
+
 ## Repository housekeeping (21 December 2026), no code or result changes
 
 - `PAPER.md`: adds the dated note of 21 December 2026 from susylabs.com ("sovereign Layer-1" means the
