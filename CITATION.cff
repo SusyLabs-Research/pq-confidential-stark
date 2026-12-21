@@ -13,6 +13,7 @@ version: "2.1.1"
 date-released: "2026-12-13"
 url: "https://susylabs.com/papers/pq-confidential-stark"
 repository-code: "https://github.com/SusyLabs-Research/pq-confidential-stark"
+doi: "10.5281/zenodo.25493428"
 license: MIT
 keywords: ["post-quantum confidential transactions", "zero-knowledge STARK", "Plonky3", "hash-based commitments"]
 preferred-citation:

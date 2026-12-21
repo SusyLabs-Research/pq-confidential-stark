@@ -1,5 +1,7 @@
 # pq-confidential-stark: peer-review artifacts
 
+[![DOI](https://zenodo.org/badge/DOI/10.5281/zenodo.25493428.svg)](https://doi.org/10.5281/zenodo.25493428)
+
 **Status: Preprint, open for peer review; not yet peer reviewed.** Paper: <https://susylabs.com/papers/pq-confidential-stark>
 
 Reference implementations and test artifacts for the paper **"Post-Quantum Confidential
